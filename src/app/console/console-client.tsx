@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   Activity,
   ArrowRight,
+  Boxes,
   Eye,
   EyeOff,
   KeyRound,
@@ -15,61 +16,8 @@ import {
   Wallet,
 } from "lucide-react";
 
+import type { ConsoleData, ConsoleKey, ConsoleKeyStatus } from "@/lib/console-types";
 import { ROUTER_API_URL } from "@/lib/store-links";
-
-/* -------------------------------------------------------------------------- */
-/*  API types — mirror the response of POST /api/console                       */
-/* -------------------------------------------------------------------------- */
-
-type TempKeyStatus = "active" | "unused" | "expired" | "depleted" | "disabled";
-
-type ConsoleData = {
-  key: {
-    name: string | null;
-    maskedKey: string;
-    note: string | null;
-    status: TempKeyStatus;
-    budgetUsd: number;
-    spentUsd: number;
-    remainingUsd: number;
-    requestCount: number;
-    durationSeconds: number;
-    createdAt: string;
-    firstUsedAt: string | null;
-    expiresAt: string | null;
-  };
-  totals: {
-    requests: number;
-    promptTokens: number;
-    completionTokens: number;
-    cost: number;
-  };
-  models: {
-    model: string;
-    requests: number;
-    promptTokens: number;
-    completionTokens: number;
-    cost: number;
-  }[];
-  logs: {
-    id: number;
-    timestamp: string;
-    provider: string | null;
-    model: string | null;
-    endpoint: string | null;
-    promptTokens: number;
-    completionTokens: number;
-    cachedTokens: number;
-    cost: number;
-    status: string | null;
-  }[];
-  pagination: {
-    page: number;
-    pageSize: number;
-    total: number;
-    totalPages: number;
-  };
-};
 
 const STORAGE_KEY = "console-temp-key";
 
@@ -112,7 +60,7 @@ function formatDuration(totalSeconds: number): string {
   return parts.length > 0 ? parts.slice(0, 2).join(" ") : "0s";
 }
 
-const STATUS_STYLES: Record<TempKeyStatus, { label: string; className: string }> = {
+const STATUS_STYLES: Record<ConsoleKeyStatus, { label: string; className: string }> = {
   active: {
     label: "Active",
     className: "border-[#3ecf8e]/20 bg-[#3ecf8e]/10 text-[#3ecf8e]",
@@ -162,14 +110,92 @@ async function fetchUsage(key: string, page: number): Promise<ConsoleData> {
 /*  Small pieces                                                               */
 /* -------------------------------------------------------------------------- */
 
-function StatusBadge({ status }: { status: TempKeyStatus }) {
+function StatusBadge({ status, kind }: { status: ConsoleKeyStatus; kind: ConsoleKey["kind"] }) {
   const s = STATUS_STYLES[status];
+  const label = status === "depleted" && kind === "model" ? "Tokens depleted" : s.label;
   return (
     <span
       className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.1em] ${s.className}`}
     >
-      {s.label}
+      {label}
     </span>
+  );
+}
+
+/** Remaining budget (temp keys) or remaining tokens (model keys). */
+function LimitSection({ data }: { data: ConsoleKey }) {
+  const isModel = data.kind === "model";
+  const used = isModel ? data.tokensUsed : data.spentUsd;
+  const limit = isModel ? data.tokenLimit : data.budgetUsd;
+  const pct = limit > 0 ? Math.min(100, (used / limit) * 100) : 100;
+  const exhausted = used >= limit;
+  const fmt = isModel ? formatTokens : formatCost;
+
+  return (
+    <section className="rounded-lg border border-white/[0.08] bg-[#171717] px-5 py-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-[10px] uppercase tracking-[0.12em] text-white/35">
+            {isModel ? "Token limit" : "Budget"}
+          </p>
+          <p className="mt-2 text-[22px] font-medium leading-none">
+            {isModel ? formatTokens(data.remainingTokens) : formatCost(data.remainingUsd)}{" "}
+            <span className="text-[13px] font-normal text-white/35">
+              {isModel ? "tokens remaining" : "remaining"}
+            </span>
+          </p>
+        </div>
+        <p className="text-[12px] text-white/40">
+          {fmt(used)} {isModel ? "used" : "spent"} of {fmt(limit)}
+        </p>
+      </div>
+      <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
+        <div
+          className={`h-full rounded-full transition-all ${exhausted ? "bg-red-400" : "bg-[#3ecf8e]"}`}
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+      {isModel && !exhausted && (
+        <p className="mt-2 text-[11px] text-white/30">
+          Every input token (cache included) and output token counts toward the limit.
+        </p>
+      )}
+      {exhausted && (
+        <p className="mt-2 text-[11px] text-red-400">
+          {isModel ? "Token limit reached" : "Budget exhausted"} — requests with this key
+          are no longer served.
+        </p>
+      )}
+    </section>
+  );
+}
+
+/** The models/combos a model key may call. */
+function AllowedModels({ models }: { models: string[] }) {
+  return (
+    <section className="rounded-lg border border-white/[0.08] bg-[#171717] px-5 py-5">
+      <div className="flex items-center gap-2">
+        <Boxes className="h-4 w-4 text-[#3ecf8e]" aria-hidden />
+        <h2 className="text-[15px] font-medium text-white">Models</h2>
+      </div>
+      {/* 9router stores "allow all models" as the single "*" entry. */}
+      {models.includes("*") ? (
+        <p className="mt-4 text-[13px] text-white/75">All models</p>
+      ) : models.length === 0 ? (
+        <p className="mt-4 text-[12px] text-amber-300">No models allowed — this key can call nothing.</p>
+      ) : (
+        <ul className="mt-4 flex flex-wrap gap-2">
+          {models.map((m) => (
+            <li
+              key={m}
+              className="max-w-full truncate rounded-md border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 font-mono text-[12px] text-white/75"
+            >
+              {m}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -233,8 +259,8 @@ function KeyGate({
     },
     {
       icon: Wallet,
-      title: "Budget & spend",
-      description: "Remaining balance, updated per request.",
+      title: "Budget & limits",
+      description: "Remaining balance or tokens, updated per request.",
     },
     {
       icon: Timer,
@@ -326,7 +352,7 @@ function KeyGate({
               Check a key
             </h2>
             <p className="mt-2 text-[14px] leading-relaxed text-white/45">
-              Paste a temporary API key to see its usage and budget.
+              Paste a temporary API key to see its usage and limits.
             </p>
           </div>
 
@@ -446,10 +472,23 @@ function Dashboard({
   onForget: () => void;
 }) {
   const { key, totals, models, logs, pagination } = data;
+  const isModel = key.kind === "model";
 
-  const budgetPct =
-    key.budgetUsd > 0 ? Math.min(100, (key.spentUsd / key.budgetUsd) * 100) : 100;
-  const overBudget = key.spentUsd >= key.budgetUsd;
+  // Model keys are metered in tokens, so cost columns become token totals.
+  const lastMeter =
+    key.kind === "model"
+      ? {
+          id: "total",
+          label: "Tokens used",
+          value: formatTokens(key.tokensUsed),
+          description: `Of ${formatTokens(key.tokenLimit)} token limit.`,
+        }
+      : {
+          id: "spent",
+          label: "Spent",
+          value: formatCost(key.spentUsd),
+          description: `Of ${formatCost(key.budgetUsd)} budget.`,
+        };
 
   const meters = [
     {
@@ -470,12 +509,7 @@ function Dashboard({
       value: formatTokens(totals.completionTokens),
       description: "Completion tokens generated across all requests.",
     },
-    {
-      id: "spent",
-      label: "Spent",
-      value: formatCost(key.spentUsd),
-      description: `Of ${formatCost(key.budgetUsd)} budget.`,
-    },
+    lastMeter,
   ];
 
   return (
@@ -486,9 +520,9 @@ function Dashboard({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="text-[18px] font-medium tracking-[-0.01em] text-white">
-                {key.name ?? "Temporary key"}
+                {key.name ?? (isModel ? "Model key" : "Temporary key")}
               </h1>
-              <StatusBadge status={key.status} />
+              <StatusBadge status={key.status} kind={key.kind} />
             </div>
             <p className="mt-1 font-mono text-[12px] text-white/35">
               {key.maskedKey}
@@ -522,34 +556,10 @@ function Dashboard({
           </div>
         )}
 
-        {/* ── Budget ── */}
-        <section className="rounded-lg border border-white/[0.08] bg-[#171717] px-5 py-5">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <p className="text-[10px] uppercase tracking-[0.12em] text-white/35">
-                Budget
-              </p>
-              <p className="mt-2 text-[22px] font-medium leading-none">
-                {formatCost(key.remainingUsd)}{" "}
-                <span className="text-[13px] font-normal text-white/35">remaining</span>
-              </p>
-            </div>
-            <p className="text-[12px] text-white/40">
-              {formatCost(key.spentUsd)} spent of {formatCost(key.budgetUsd)}
-            </p>
-          </div>
-          <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
-            <div
-              className={`h-full rounded-full transition-all ${overBudget ? "bg-red-400" : "bg-[#3ecf8e]"}`}
-              style={{ width: `${budgetPct}%` }}
-            />
-          </div>
-          {overBudget && (
-            <p className="mt-2 text-[11px] text-red-400">
-              Budget exhausted — requests with this key are no longer served.
-            </p>
-          )}
-        </section>
+        {/* ── Budget / token limit ── */}
+        <LimitSection data={key} />
+
+        {key.kind === "model" && <AllowedModels models={key.allowModels} />}
 
         {/* ── Meters ── */}
         <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -608,7 +618,7 @@ function Dashboard({
             <div className="mb-4">
               <h2 className="text-[15px] font-medium text-white">By model</h2>
               <p className="mt-0.5 text-[12px] text-white/40">
-                Top models by spend for this key.
+                Top models by {isModel ? "tokens" : "spend"} for this key.
               </p>
             </div>
             <div className="overflow-hidden rounded-lg border border-white/[0.08]">
@@ -632,7 +642,7 @@ function Dashboard({
                     {formatTokens(m.completionTokens)} out
                   </span>
                   <span className="whitespace-nowrap text-right text-[12px] font-medium text-white">
-                    {formatCost(m.cost)}
+                    {isModel ? `${formatTokens(m.totalTokens)} tok` : formatCost(m.cost)}
                   </span>
                 </div>
               ))}
@@ -655,7 +665,7 @@ function Dashboard({
               <span>Model</span>
               <span className="text-right">Input</span>
               <span className="text-right">Output</span>
-              <span className="text-right">Cost</span>
+              <span className="text-right">{isModel ? "Total" : "Cost"}</span>
             </div>
 
             {logs.length === 0 ? (
@@ -689,7 +699,7 @@ function Dashboard({
                         {formatTokens(log.completionTokens)} out
                       </span>
                       <span className="text-[12px] font-medium text-white">
-                        {formatCost(log.cost)}
+                        {isModel ? `${formatTokens(log.totalTokens)} tok` : formatCost(log.cost)}
                       </span>
                     </div>
 
@@ -701,7 +711,7 @@ function Dashboard({
                       {formatTokens(log.completionTokens)} tok
                     </span>
                     <span className="hidden whitespace-nowrap text-right text-[12px] font-medium text-white sm:block">
-                      {formatCost(log.cost)}
+                      {isModel ? `${formatTokens(log.totalTokens)} tok` : formatCost(log.cost)}
                     </span>
                   </div>
                 );

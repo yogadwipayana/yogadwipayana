@@ -270,6 +270,12 @@ const MODELS = [
     io: "$1.50 / $4.00",
   },
   {
+    name: "GLM 5.4",
+    provider: "Z.ai",
+    context: "1,000,000",
+    io: "$1.20 / $4.00",
+  },
+  {
     name: "GPT 5.6 Luna",
     provider: "OpenAI",
     context: "1,050,000",

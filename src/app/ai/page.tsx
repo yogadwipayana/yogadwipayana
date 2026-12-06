@@ -221,6 +221,14 @@ const MODELS: Omit<PricingModel, "available">[] = [
     output: 4,
   },
   {
+    name: "GLM 5.4",
+    id: "glm-5.4",
+    provider: "Z.ai",
+    context: 1_000_000,
+    input: 1.2,
+    output: 4,
+  },
+  {
     name: "DeepSeek V4 Pro",
     id: "deepseek-v4-pro",
     provider: "DeepSeek",

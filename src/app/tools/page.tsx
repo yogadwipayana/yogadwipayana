@@ -215,6 +215,12 @@ const MODELS = [
     io: "$8.00 / $40.00",
   },
   {
+    name: "GPT 6.3 Astra",
+    provider: "OpenAI",
+    context: "1,050,000",
+    io: "$8.00 / $40.00",
+  },
+  {
     name: "GPT 5.6 Sol",
     provider: "OpenAI",
     context: "1,050,000",

@@ -108,6 +108,14 @@ const MODELS: Omit<PricingModel, "available">[] = [
     output: 40,
   },
   {
+    name: "GPT 6.3 Astra",
+    id: "gpt-6.3-astra",
+    provider: "OpenAI",
+    context: 1_050_000,
+    input: 8,
+    output: 40,
+  },
+  {
     name: "GPT 5.6 Sol",
     id: "gpt-5.6-sol",
     provider: "OpenAI",

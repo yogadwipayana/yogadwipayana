@@ -9,6 +9,7 @@ import { z } from "zod";
 
 import { createClient } from "@/utils/supabase/server";
 import { rateLimit, rateLimitReset } from "@/lib/server/rate-limit";
+import { safeRedirectPath } from "@/lib/safe-redirect";
 
 export type ActionResult =
   | { ok: true }
@@ -183,24 +184,9 @@ export async function signIn(
   rateLimitReset("sign-in", rlKey);
 
   const next = (formData.get("next") as string | null) ?? "/dashboard";
-  const safeNext = sanitizeRedirectPath(next);
+  const safeNext = safeRedirectPath(next);
   revalidatePath("/", "layout");
   redirect(safeNext);
-}
-
-/**
- * Restrict post-auth redirects to same-origin path-only URLs. Rejects
- * protocol-relative (`//evil.com/x`), backslash-prefixed, and absolute URLs to
- * prevent open-redirect phishing chains.
- */
-function sanitizeRedirectPath(input: string): string {
-  if (typeof input !== "string") return "/dashboard";
-  if (!input.startsWith("/")) return "/dashboard";
-  if (input.startsWith("//") || input.startsWith("/\\")) return "/dashboard";
-  // A legitimate single path never contains whitespace or commas. Duplicate
-  // `next` params get coerced to "/a, /a", which would 404 — reject those.
-  if (/[\s,]/.test(input)) return "/dashboard";
-  return input;
 }
 
 export async function resendConfirmation(

@@ -22,8 +22,9 @@ export function SignUpForm() {
 
   const meetsLength = password.length >= MIN_PASSWORD_LENGTH;
   const matches = confirm.length > 0 && password === confirm;
-  const canSubmit =
-    email.trim().length > 0 && meetsLength && matches && agree && !pending;
+  // Native validation covers required, email format and minLength; the
+  // match rule is the one HTML can't express.
+  const mismatch = confirm.length > 0 && password !== confirm;
 
   const error = state && !state.ok ? state.error : null;
 
@@ -60,7 +61,7 @@ export function SignUpForm() {
   }
 
   return (
-    <form action={formAction} noValidate>
+    <form action={formAction}>
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="email">Email</Label>
@@ -68,7 +69,8 @@ export function SignUpForm() {
             id="email"
             name="email"
             type="email"
-            autoComplete="email"
+            autoComplete="username"
+            spellCheck={false}
             placeholder="you@example.com"
             required
             value={email}
@@ -84,6 +86,7 @@ export function SignUpForm() {
           required
           minLength={MIN_PASSWORD_LENGTH}
           invalid={!!error}
+          describedBy="signup-password-rules"
           value={password}
           onChange={setPassword}
         />
@@ -95,11 +98,13 @@ export function SignUpForm() {
           autoComplete="new-password"
           required
           invalid={!!error}
+          customValidity={mismatch ? "Passwords don't match." : undefined}
+          describedBy="signup-password-rules"
           value={confirm}
           onChange={setConfirm}
         />
 
-        <ul className="flex flex-col gap-1 text-[11px]">
+        <ul id="signup-password-rules" className="flex flex-col gap-1 text-[11px]">
           {requirements.map((req) => (
             <li
               key={req.label}
@@ -114,6 +119,7 @@ export function SignUpForm() {
           <input
             type="checkbox"
             name="agree"
+            required
             checked={agree}
             onChange={(e) => setAgree(e.target.checked)}
             className="mt-0.5 h-4 w-4 shrink-0 rounded border-white/20 bg-[#1c1c1c] accent-[#3ecf8e]"
@@ -145,7 +151,7 @@ export function SignUpForm() {
           type="submit"
           size="lg"
           className="w-full"
-          disabled={!canSubmit}
+          disabled={pending}
         >
           {pending ? (
             <>

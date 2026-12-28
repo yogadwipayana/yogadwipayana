@@ -131,7 +131,7 @@ export function ArchivedView() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Filter archived…"
-              className="h-8 w-full rounded-md border border-white/[0.08] bg-white/[0.03] pl-7 pr-3 text-[12px] text-white placeholder:text-white/25 outline-none transition-colors focus:border-white/[0.16] sm:w-[220px]"
+              className="h-8 w-full rounded-md border border-white/[0.08] bg-white/[0.03] pl-7 pr-3 text-[16px] sm:text-[12px] text-white placeholder:text-white/25 outline-hidden transition-colors focus:border-white/[0.16] sm:w-[220px]"
             />
           </div>
         </div>

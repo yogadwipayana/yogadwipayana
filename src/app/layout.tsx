@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import { Geist_Mono } from "next/font/google";
 import { GoogleAnalytics } from "@next/third-parties/google";
 
 import { PostHogProvider } from "@/components/analytics/PostHogProvider";
+import { ANNOUNCER_ID } from "@/lib/client/announce";
 import { SITE_URL, siteConfig } from "@/lib/seo";
 
 import "./globals.css";
@@ -56,11 +58,15 @@ export const viewport: Viewport = {
 
 const GA_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Per-request CSP nonce from src/proxy.ts. Reading it renders every page
+  // per request, which a nonce needs; most pages already were (auth cookies).
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
+
   return (
     <html
       lang="en"
@@ -72,7 +78,9 @@ export default function RootLayout({
         suppressHydrationWarning
       >
         <PostHogProvider>{children}</PostHogProvider>
-        {GA_ID ? <GoogleAnalytics gaId={GA_ID} /> : null}
+        {/* Empty status region for announce(); it must exist before any message. */}
+        <div id={ANNOUNCER_ID} role="status" className="sr-only" />
+        {GA_ID ? <GoogleAnalytics gaId={GA_ID} nonce={nonce} /> : null}
       </body>
     </html>
   );

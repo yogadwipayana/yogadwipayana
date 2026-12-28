@@ -27,6 +27,35 @@ const upgradeHandler = app.getUpgradeHandler();
 
 const wss = new WebSocketServer({ noServer: true });
 
+const SITE_ORIGIN = (() => {
+  try {
+    return new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "").origin;
+  } catch {
+    return null;
+  }
+})();
+
+/**
+ * Cross-site WebSocket hijacking guard. Browsers always send `Origin` on a
+ * WebSocket handshake and a page cannot forge it, so the socket is accepted
+ * only when it was opened by this site: the origin's host must equal the Host
+ * header (nginx forwards `$host`, which covers www and apex) or match
+ * NEXT_PUBLIC_SITE_URL exactly. A missing or malformed origin is rejected.
+ */
+function isAllowedWsOrigin(req) {
+  const origin = req.headers.origin;
+  if (!origin || origin === "null") return false;
+  let url;
+  try {
+    url = new URL(origin);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") return false;
+  if (SITE_ORIGIN && url.origin === SITE_ORIGIN) return true;
+  return Boolean(req.headers.host) && url.host === req.headers.host;
+}
+
 const httpServer = createServer((req, res) => {
   const parsedUrl = parse(req.url ?? "/", true);
   handle(req, res, parsedUrl);
@@ -37,6 +66,13 @@ httpServer.on("upgrade", async (req, socket, head) => {
 
   if (!url.startsWith("/api/ssh/ws")) {
     upgradeHandler(req, socket, head);
+    return;
+  }
+
+  // Reject before touching the session so a foreign page learns nothing.
+  if (!isAllowedWsOrigin(req)) {
+    socket.write("HTTP/1.1 403 Forbidden\r\n\r\n");
+    socket.destroy();
     return;
   }
 

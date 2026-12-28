@@ -213,7 +213,7 @@ function InHouseCard({ product, index }: { product: Product; index: number }) {
   const Icon = product.icon;
   return (
     <Reveal delay={index * 80} className="h-full">
-      <div className="card-sheen group relative flex h-full flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#1c1c1c] p-7 transition-all duration-200 hover:-translate-y-0.5 hover:border-white/20 sm:p-8">
+      <div className="card-sheen group relative flex h-full flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#1c1c1c] p-7 transition duration-200 hover:-translate-y-0.5 hover:border-white/20 sm:p-8">
         <div
           aria-hidden
           className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full [background:radial-gradient(closest-side,rgba(62,207,142,0.10),transparent)]"
@@ -271,7 +271,7 @@ function AccessCard({ product, index }: { product: Product; index: number }) {
   const Icon = product.icon;
   return (
     <Reveal delay={index * 80} className="h-full">
-      <div className="card-sheen group flex h-full flex-col rounded-xl border border-white/[0.08] bg-[#1c1c1c] p-6 transition-all duration-200 hover:-translate-y-0.5 hover:border-white/20 sm:p-7">
+      <div className="card-sheen group flex h-full flex-col rounded-xl border border-white/[0.08] bg-[#1c1c1c] p-6 transition duration-200 hover:-translate-y-0.5 hover:border-white/20 sm:p-7">
         <div className="flex items-center gap-3">
           <span
             aria-hidden
@@ -457,6 +457,7 @@ export default function AiStore() {
                     <div className="w-full lg:max-w-md">
                       <div className="overflow-hidden rounded-xl border border-white/[0.08] bg-[#171717]">
                         <table className="w-full table-fixed text-left text-[13px] sm:text-sm">
+                          <caption className="sr-only">Router API plans: fair-use tokens and average per day</caption>
                           <thead>
                             <tr className="border-b border-white/[0.08] text-white/40">
                               <th className="px-4 py-3 font-medium sm:px-5">

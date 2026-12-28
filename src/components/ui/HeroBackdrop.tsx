@@ -63,7 +63,10 @@ export function HeroBackdrop() {
           src={src}
           alt=""
           fill
-          priority={i === 0}
+          // Frame 0 is the LCP candidate. The rest sit above the fold but
+          // start invisible, so they must not compete with it for bandwidth.
+          loading={i === 0 ? "eager" : "lazy"}
+          fetchPriority={i === 0 ? "high" : "low"}
           sizes="100vw"
           className={`object-cover transition-opacity duration-[1500ms] ease-in-out ${
             i === index ? "opacity-100" : "opacity-0"

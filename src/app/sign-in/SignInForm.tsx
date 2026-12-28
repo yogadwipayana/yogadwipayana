@@ -11,14 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PasswordField } from "@/components/ui/PasswordField";
 import { FormError } from "@/components/ui/FormError";
-
-/** Mirror the server action's open-redirect guard (sanitizeRedirectPath). */
-function safeNext(input: string | null): string {
-  if (!input || !input.startsWith("/")) return "/dashboard";
-  if (input.startsWith("//") || input.startsWith("/\\")) return "/dashboard";
-  if (/[\s,]/.test(input)) return "/dashboard";
-  return input;
-}
+import { safeRedirectPath } from "@/lib/safe-redirect";
 
 const PARAM_ERRORS: Record<string, string> = {
   "auth-callback-failed":
@@ -27,21 +20,21 @@ const PARAM_ERRORS: Record<string, string> = {
 
 export function SignInForm() {
   const searchParams = useSearchParams();
-  const next = safeNext(searchParams.get("next"));
+  const next = safeRedirectPath(searchParams.get("next"));
   const paramError = PARAM_ERRORS[searchParams.get("error") ?? ""] ?? null;
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [state, formAction, pending] = useActionState(signIn, null);
 
-  const canSubmit = email.trim().length > 0 && password.length > 0 && !pending;
-
   // Action error takes precedence; fall back to the on-load query-param error.
   const actionError = state && !state.ok ? state.error : null;
   const error = actionError ?? paramError;
 
   return (
-    <form action={formAction} noValidate>
+    // Native validation (required, type=email) blocks an empty submit and
+    // focuses the first invalid field; the button is only disabled in flight.
+    <form action={formAction}>
       <input type="hidden" name="next" value={next} />
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
@@ -50,7 +43,8 @@ export function SignInForm() {
             id="email"
             name="email"
             type="email"
-            autoComplete="email"
+            autoComplete="username"
+            spellCheck={false}
             placeholder="you@example.com"
             required
             value={email}
@@ -85,7 +79,7 @@ export function SignInForm() {
           type="submit"
           size="lg"
           className="w-full"
-          disabled={!canSubmit}
+          disabled={pending}
         >
           {pending ? (
             <>

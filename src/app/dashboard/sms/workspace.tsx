@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useEffectEvent, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 
+import { useVisibleInterval } from "@/hooks/useVisibleInterval";
 import type { SmsAvailability, SmsOrderRow } from "@/lib/server/sms-service";
 import { formatIdr } from "@/lib/money";
 import { SMS_PRICE_IDR, isReusable } from "@/lib/sms-order";
@@ -298,16 +299,18 @@ function ActiveOrderCard({
             type="button"
             disabled={busy || !canAffordResend}
             onClick={() => onResend(order.id)}
-            title={
-              canAffordResend
-                ? undefined
-                : `A new code costs ${formatIdr(SMS_PRICE_IDR)} — top up first.`
-            }
+            aria-describedby={canAffordResend ? undefined : `resend-hint-${order.id}`}
             className="inline-flex items-center gap-1.5 rounded-md border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-[12px] text-white/60 transition-colors hover:border-white/[0.16] hover:text-white disabled:opacity-40"
           >
             <RefreshCw className="h-3.5 w-3.5" aria-hidden />
             Request again · {formatIdr(SMS_PRICE_IDR)}
           </button>
+        )}
+        {/* A disabled button shows no tooltip, so the reason is plain text. */}
+        {isReusable(order) && !waiting && !canAffordResend && (
+          <span id={`resend-hint-${order.id}`} className="text-[11px] text-white/45">
+            A new code costs {formatIdr(SMS_PRICE_IDR)}. Top up first.
+          </span>
         )}
         {resendNote && (
           <span suppressHydrationWarning className="text-[11px] text-white/30">
@@ -413,17 +416,9 @@ export function SmsWorkspace({
     setBalanceIdr(data.balanceIdr);
   }, []);
 
-  // Poll while a number is still waiting for its SMS. Reading `refresh` through
-  // an effect event keeps the interval tied only to whether polling is needed,
-  // so it isn't torn down and restarted on unrelated re-renders.
-  const pollOnce = useEffectEvent(() => {
-    void refresh();
-  });
-  useEffect(() => {
-    if (!hasPending) return;
-    const timer = setInterval(() => pollOnce(), POLL_INTERVAL_MS);
-    return () => clearInterval(timer);
-  }, [hasPending]);
+  // Poll while a number is still waiting for its SMS, only while the tab is
+  // visible; returning to the tab refreshes at once.
+  useVisibleInterval(() => void refresh(), POLL_INTERVAL_MS, hasPending);
 
   const handleOrder = useCallback(async () => {
     setOrdering(true);

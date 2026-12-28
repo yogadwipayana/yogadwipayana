@@ -151,7 +151,7 @@ function LimitSection({ data }: { data: ConsoleKey }) {
       </div>
       <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
         <div
-          className={`h-full rounded-full transition-all ${exhausted ? "bg-red-400" : "bg-[#3ecf8e]"}`}
+          className={`h-full rounded-full transition-[width,background-color] duration-300 ${exhausted ? "bg-red-400" : "bg-[#3ecf8e]"}`}
           style={{ width: `${pct}%` }}
         />
       </div>
@@ -382,7 +382,7 @@ function KeyGate({
                   placeholder="sk-..."
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
-                  className="h-11 w-full rounded-md border border-white/[0.1] bg-black/25 pl-10 pr-11 font-mono text-[13px] text-white transition-colors placeholder:text-white/20 focus:border-[#3ecf8e]/50 focus:outline-none focus:ring-2 focus:ring-[#3ecf8e]/15"
+                  className="h-11 w-full rounded-md border border-white/[0.1] bg-black/25 pl-10 pr-11 font-mono text-[16px] sm:text-[13px] text-white transition-colors placeholder:text-white/20 focus:border-[#3ecf8e]/50 focus:outline-hidden focus:ring-2 focus:ring-[#3ecf8e]/15"
                 />
                 <button
                   type="button"

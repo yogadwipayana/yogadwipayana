@@ -45,7 +45,7 @@ export function AccountForm({
             onChange={(e) => setDisplayName(e.target.value)}
             maxLength={80}
             placeholder="Your name"
-            className="w-full rounded-md border border-white/[0.08] bg-[#1c1c1c] px-3 py-2 text-[13px] text-white placeholder:text-white/20 focus:border-[#3ecf8e]/40 focus:outline-none"
+            className="w-full rounded-md border border-white/[0.08] bg-[#1c1c1c] px-3 py-2 text-[16px] sm:text-[13px] text-white placeholder:text-white/20 focus:border-[#3ecf8e]/40 focus:outline-hidden"
           />
         </div>
 

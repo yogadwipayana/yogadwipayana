@@ -280,13 +280,23 @@ function ActivityChart({
     );
   }
 
+  const labelFor = (d: (typeof daily)[number]) =>
+    `${d.date}: ${d.responses} response${d.responses === 1 ? "" : "s"}${
+      d.totalTokens > 0 ? ` · ${formatCompact(d.totalTokens)} tokens` : ""
+    }`;
+
   return (
-    <div className="flex h-[120px] items-end gap-[2px]">
+    <>
+    {/* The bars are visual only; the same numbers as text for screen readers. */}
+    <ul className="sr-only" aria-label="Daily activity">
+      {daily.map((d) => (
+        <li key={d.date}>{labelFor(d)}</li>
+      ))}
+    </ul>
+    <div className="flex h-[120px] items-end gap-[2px]" aria-hidden>
       {daily.map((d) => {
         const pct = (d.responses / max) * 100;
-        const label = `${d.date}: ${d.responses} response${d.responses === 1 ? "" : "s"}${
-          d.totalTokens > 0 ? ` · ${formatCompact(d.totalTokens)} tokens` : ""
-        }`;
+        const label = labelFor(d);
         return (
           <div
             key={d.date}
@@ -306,6 +316,7 @@ function ActivityChart({
         );
       })}
     </div>
+    </>
   );
 }
 

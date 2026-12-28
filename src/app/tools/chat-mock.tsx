@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+
+import { PlayWhenVisible } from "./play-when-visible";
 import { ArrowRight, Check, Paperclip, Terminal } from "lucide-react";
 
 import { ProviderIcon } from "@/components/ui/ProviderIcons";
@@ -21,6 +23,14 @@ const rank = (phase: Phase) => PHASES.indexOf(phase);
  * the card height never shifts while the animation plays.
  */
 export function ChatMockLive() {
+  return (
+    <PlayWhenVisible>
+      {(active) => <ChatMockTimeline active={active} />}
+    </PlayWhenVisible>
+  );
+}
+
+function ChatMockTimeline({ active }: { active: boolean }) {
   const [cycle, setCycle] = useState(0);
   const [phase, setPhase] = useState<Phase>("idle");
   const [chars, setChars] = useState(0);
@@ -32,6 +42,8 @@ export function ChatMockLive() {
       setReduced(true);
       return;
     }
+    // Offscreen: start no new cycle (PlayWhenVisible replays on return).
+    if (!active) return;
     const timers = [
       window.setTimeout(() => setPhase("user"), 400),
       window.setTimeout(() => setPhase("switch"), 1300),
@@ -40,7 +52,7 @@ export function ChatMockLive() {
       window.setTimeout(() => setPhase("typing"), 3800),
     ];
     return () => timers.forEach(clearTimeout);
-  }, [cycle]);
+  }, [cycle, active]);
 
   // Stream the reply one character at a time.
   useEffect(() => {
@@ -70,7 +82,7 @@ export function ChatMockLive() {
   const thinking = !reduced && show("tool") && chars === 0;
 
   const block = (target: Phase) =>
-    `transition-all duration-500 ${
+    `transition duration-500 ${
       show(target) ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2"
     }`;
 

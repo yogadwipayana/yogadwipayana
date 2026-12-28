@@ -44,7 +44,7 @@ export function ForgotPasswordForm() {
   }
 
   return (
-    <form action={formAction} noValidate>
+    <form action={formAction}>
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="email">Email</Label>
@@ -52,7 +52,8 @@ export function ForgotPasswordForm() {
             id="email"
             name="email"
             type="email"
-            autoComplete="email"
+            autoComplete="username"
+            spellCheck={false}
             placeholder="you@example.com"
             required
             value={email}
@@ -68,7 +69,7 @@ export function ForgotPasswordForm() {
           type="submit"
           size="lg"
           className="w-full"
-          disabled={email.trim().length === 0 || pending}
+          disabled={pending}
         >
           {pending ? (
             <>

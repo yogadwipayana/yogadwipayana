@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 
+import { ModalDialog } from "@/components/ui/ModalDialog";
 import { vpsApi, type VpsInstance as ApiVpsInstance } from "@/lib/client/vps-api";
 
 const REGIONS = [
@@ -177,7 +178,7 @@ export default function ByokPage() {
           <ArrowLeft className="h-4 w-4" />
         </Link>
         <KeyRound className="h-4 w-4 text-white/40" aria-hidden />
-        <h1 className="text-[14px] font-medium text-white">BYOK — Bring Your Own VPS</h1>
+        <h2 className="text-[14px] font-medium text-white">BYOK — Bring Your Own VPS</h2>
       </header>
 
       <main className="mx-auto max-w-5xl space-y-5 px-6 py-8">
@@ -275,7 +276,7 @@ export default function ByokPage() {
                 value={secretId}
                 onChange={(e) => setSecretId(e.target.value)}
                 placeholder="TENCENTCLOUD_SECRET_ID"
-                className="w-full rounded-md border border-white/[0.08] bg-[#1c1c1c] px-3 py-2 font-mono text-[13px] text-white placeholder:text-white/20 focus:border-[#3ecf8e]/40 focus:outline-none"
+                className="w-full rounded-md border border-white/[0.08] bg-[#1c1c1c] px-3 py-2 font-mono text-[16px] sm:text-[13px] text-white placeholder:text-white/20 focus:border-[#3ecf8e]/40 focus:outline-hidden"
               />
             </div>
             <div>
@@ -288,7 +289,7 @@ export default function ByokPage() {
                   value={secretKey}
                   onChange={(e) => setSecretKey(e.target.value)}
                   placeholder="TENCENTCLOUD_SECRET_KEY"
-                  className="w-full rounded-md border border-white/[0.08] bg-[#1c1c1c] px-3 py-2 pr-10 font-mono text-[13px] text-white placeholder:text-white/20 focus:border-[#3ecf8e]/40 focus:outline-none"
+                  className="w-full rounded-md border border-white/[0.08] bg-[#1c1c1c] px-3 py-2 pr-10 font-mono text-[16px] sm:text-[13px] text-white placeholder:text-white/20 focus:border-[#3ecf8e]/40 focus:outline-hidden"
                 />
                 <button
                   type="button"
@@ -416,10 +417,14 @@ export default function ByokPage() {
       </main>
 
       {confirmRemove && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4">
-          <div className="w-full max-w-md rounded-xl border border-white/[0.1] bg-[#171717] p-6">
+        <ModalDialog
+          onClose={() => setConfirmRemove(null)}
+          labelledBy="byok-remove-title"
+          dismissible={removing !== confirmRemove.id}
+          className="max-w-md rounded-xl border border-white/[0.1] bg-[#171717] p-6"
+        >
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-[15px] font-medium text-white">Remove instance?</h3>
+              <h1 id="byok-remove-title" className="text-[15px] font-medium text-white">Remove instance?</h1>
               <button
                 type="button"
                 onClick={() => setConfirmRemove(null)}
@@ -448,6 +453,7 @@ export default function ByokPage() {
               <button
                 type="button"
                 onClick={() => setConfirmRemove(null)}
+                data-autofocus
                 className="flex-1 rounded-md border border-white/[0.08] py-2 text-[13px] text-white/55 transition-colors hover:bg-white/[0.04]"
               >
                 Cancel
@@ -461,8 +467,7 @@ export default function ByokPage() {
                 {removing === confirmRemove.id ? "Removing…" : "Remove"}
               </button>
             </div>
-          </div>
-        </div>
+        </ModalDialog>
       )}
     </div>
   );
@@ -640,8 +645,11 @@ function CustomInstanceForm({
     }
   }
 
-  const inputClass =
-    "w-full rounded-md border border-white/[0.08] bg-[#1c1c1c] px-3 py-2 text-[13px] text-white placeholder:text-white/20 focus:border-[#3ecf8e]/40 focus:outline-none disabled:opacity-50";
+  // Font size lives in the two variants below; 16px on mobile stops iOS zoom.
+  const inputBase =
+    "w-full rounded-md border border-white/[0.08] bg-[#1c1c1c] px-3 py-2 text-white placeholder:text-white/20 focus:border-[#3ecf8e]/40 focus:outline-hidden disabled:opacity-50";
+  const inputClass = `${inputBase} text-[16px] sm:text-[13px]`;
+  const monoInputClass = `${inputBase} font-mono text-[16px] sm:text-[12px]`;
   const labelClass =
     "mb-1.5 block text-[10px] uppercase tracking-[0.1em] text-white/35";
 
@@ -736,7 +744,7 @@ function CustomInstanceForm({
             onChange={(e) => setPassword(e.target.value.replace(/\s/g, ""))}
             placeholder="Enter password"
             disabled={saving}
-            className={`${inputClass} font-mono text-[12px]`}
+            className={monoInputClass}
           />
         </div>
       ) : (
@@ -749,7 +757,7 @@ function CustomInstanceForm({
               rows={5}
               placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
               disabled={saving}
-              className={`${inputClass} resize-none font-mono text-[12px]`}
+              className={`${monoInputClass} resize-none`}
             />
           </div>
           <div>

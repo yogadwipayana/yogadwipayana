@@ -365,6 +365,7 @@ function RouterMock() {
   return (
     <MockWindow label="ai.yogathedev.com/v1" badge="USD / M tokens">
       <table className="w-full text-left text-[13px]">
+        <caption className="sr-only">Model pricing, USD per million tokens</caption>
         <tbody>
           {MODELS.map((model) => (
             <tr

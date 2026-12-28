@@ -143,7 +143,7 @@ function SelectField({
         aria-label={label}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full cursor-pointer appearance-none rounded-lg border border-white/[0.08] bg-[#171717] py-2.5 pl-3 pr-8 text-[13px] text-white/80 transition-colors [color-scheme:dark] hover:border-white/15 focus:border-[#3ecf8e]/40 focus:outline-none"
+        className="w-full cursor-pointer appearance-none rounded-lg border border-white/[0.08] bg-[#171717] py-2.5 pl-3 pr-8 text-[16px] sm:text-[13px] text-white/80 transition-colors [color-scheme:dark] hover:border-white/15 focus:border-[#3ecf8e]/40 focus:outline-hidden"
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>
@@ -179,7 +179,7 @@ function SortHeader({
     <button
       type="button"
       onClick={() => onSort(sortKey)}
-      className={`group inline-flex items-center gap-1.5 rounded transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#3ecf8e]/40 ${
+      className={`group inline-flex items-center gap-1.5 rounded transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-[#3ecf8e]/40 ${
         alignRight ? "flex-row-reverse" : ""
       } ${active ? "text-white/80" : "hover:text-white/70"}`}
     >
@@ -231,8 +231,8 @@ export function ModelTable({ models }: { models: PricingModel[] }) {
     });
 
     if (sort.key === "default") return filtered;
-    // Array.sort is stable, so ties keep catalogue order.
-    return [...filtered].sort((a, b) => {
+    // toSorted is stable, so ties keep catalogue order.
+    return filtered.toSorted((a, b) => {
       const unpriced = unpricedRank(a, sort.key) - unpricedRank(b, sort.key);
       if (unpriced !== 0) return unpriced;
       const result = compareBy(a, b, sort.key);
@@ -275,7 +275,7 @@ export function ModelTable({ models }: { models: PricingModel[] }) {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search model, ID, or provider…"
             aria-label="Search models"
-            className="w-full bg-transparent text-[13px] text-white placeholder:text-white/30 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+            className="w-full bg-transparent text-[16px] sm:text-[13px] text-white placeholder:text-white/30 focus:outline-hidden [&::-webkit-search-cancel-button]:hidden"
           />
           {query !== "" && (
             <button
@@ -346,6 +346,7 @@ export function ModelTable({ models }: { models: PricingModel[] }) {
       {/* Table */}
       <div className="mt-3 overflow-hidden rounded-xl border border-white/[0.08] bg-[#171717]">
         <table className="w-full table-fixed text-left text-[13px] sm:text-sm">
+          <caption className="sr-only">AI Router models and prices, USD per million tokens</caption>
           <thead>
             <tr className="border-b border-white/[0.08] text-white/40">
               <th
@@ -418,6 +419,11 @@ export function ModelTable({ models }: { models: PricingModel[] }) {
                       : undefined
                   }
                 >
+                  {model.fallback ? (
+                    <span className="sr-only">
+                      Fallback route: tries {model.fallback.join(", then ")}.
+                    </span>
+                  ) : null}
                   <span className="flex items-center gap-2.5">
                     {model.fallback ? (
                       <Waypoints

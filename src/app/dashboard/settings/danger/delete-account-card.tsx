@@ -3,6 +3,8 @@
 import { useActionState, useState } from "react";
 import { AlertTriangle, X } from "lucide-react";
 
+import { ModalDialog, SHEET_PANEL_CLASS } from "@/components/ui/ModalDialog";
+
 import { deleteAccount, type SettingsActionResult } from "../actions";
 
 export function DeleteAccountCard({ email }: { email: string }) {
@@ -43,19 +45,17 @@ export function DeleteAccountCard({ email }: { email: string }) {
       </div>
 
       {confirmOpen ? (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 px-4 pb-4 pt-16 backdrop-blur-[2px] sm:items-center sm:p-6"
-          onClick={() => !isPending && setConfirmOpen(false)}
+        <ModalDialog
+          onClose={() => setConfirmOpen(false)}
+          labelledBy="delete-account-title"
+          dismissible={!isPending}
+          className={`${SHEET_PANEL_CLASS} border-red-500/30`}
         >
-          <form
-            action={formAction}
-            className="w-full max-w-[480px] rounded-xl border border-red-500/30 bg-[#171717] p-6 shadow-[0_24px_64px_rgba(0,0,0,0.55)]"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <form action={formAction}>
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-[15px] font-medium text-white">
+              <h1 id="delete-account-title" className="text-[15px] font-medium text-white">
                 Delete your account?
-              </h3>
+              </h1>
               <button
                 type="button"
                 onClick={() => !isPending && setConfirmOpen(false)}
@@ -66,7 +66,7 @@ export function DeleteAccountCard({ email }: { email: string }) {
                 <X className="h-4 w-4" aria-hidden />
               </button>
             </div>
-            <p className="mb-4 text-[13px] leading-relaxed text-white/55">
+            <p id="delete-account-hint" className="mb-4 text-[13px] leading-relaxed text-white/55">
               This permanently deletes your account and all associated data.
               To confirm, type your email{" "}
               <span className="font-mono text-white/85">{email}</span> below.
@@ -74,15 +74,20 @@ export function DeleteAccountCard({ email }: { email: string }) {
             <input
               name="confirmEmail"
               type="email"
+              aria-label="Your email, to confirm"
+              aria-describedby="delete-account-hint"
+              data-autofocus
+              spellCheck={false}
+              autoCapitalize="none"
               value={confirmEmail}
               onChange={(e) => setConfirmEmail(e.target.value)}
               placeholder={email}
               autoComplete="off"
-              className="mb-3 w-full rounded-md border border-white/[0.08] bg-[#1c1c1c] px-3 py-2 font-mono text-[13px] text-white placeholder:text-white/20 focus:border-red-500/40 focus:outline-none"
+              className="mb-3 w-full rounded-md border border-white/[0.08] bg-[#1c1c1c] px-3 py-2 font-mono text-[16px] sm:text-[13px] text-white placeholder:text-white/20 focus:border-red-500/40 focus:outline-hidden"
             />
 
             {state && !state.ok ? (
-              <p className="mb-3 text-[12px] text-red-400">{state.error}</p>
+              <p role="alert" className="mb-3 text-[12px] text-red-400">{state.error}</p>
             ) : null}
 
             <div className="flex justify-end gap-2">
@@ -103,7 +108,7 @@ export function DeleteAccountCard({ email }: { email: string }) {
               </button>
             </div>
           </form>
-        </div>
+        </ModalDialog>
       ) : null}
     </section>
   );

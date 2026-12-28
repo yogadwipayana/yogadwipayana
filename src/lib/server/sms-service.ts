@@ -105,7 +105,7 @@ const ROW_COLS = `${ORDER_COLS},messages:sms_message(id,code,full_sms,received_a
 function withSortedMessages(rows: SmsOrderRow[]): SmsOrderRow[] {
   return rows.map((row) => ({
     ...row,
-    messages: [...(row.messages ?? [])].sort((a, b) =>
+    messages: (row.messages ?? []).toSorted((a, b) =>
       a.received_at.localeCompare(b.received_at),
     ),
   }));

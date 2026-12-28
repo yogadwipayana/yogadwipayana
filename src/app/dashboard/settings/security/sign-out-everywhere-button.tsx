@@ -3,6 +3,8 @@
 import { useState, useTransition } from "react";
 import { LogOut, X } from "lucide-react";
 
+import { ModalDialog, SHEET_PANEL_CLASS } from "@/components/ui/ModalDialog";
+
 import { signOutEverywhere } from "../actions";
 
 export function SignOutEverywhereButton() {
@@ -21,18 +23,16 @@ export function SignOutEverywhereButton() {
       </button>
 
       {confirmOpen ? (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 px-4 pb-4 pt-16 backdrop-blur-[2px] sm:items-center sm:p-6"
-          onClick={() => !pending && setConfirmOpen(false)}
+        <ModalDialog
+          onClose={() => setConfirmOpen(false)}
+          labelledBy="sign-out-everywhere-title"
+          dismissible={!pending}
+          className={`${SHEET_PANEL_CLASS} max-w-[440px]`}
         >
-          <div
-            className="w-full max-w-[440px] rounded-xl border border-white/[0.1] bg-[#171717] p-6 shadow-[0_24px_64px_rgba(0,0,0,0.5)]"
-            onClick={(e) => e.stopPropagation()}
-          >
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-[15px] font-medium text-white">
+              <h1 id="sign-out-everywhere-title" className="text-[15px] font-medium text-white">
                 Sign out everywhere?
-              </h3>
+              </h1>
               <button
                 type="button"
                 onClick={() => !pending && setConfirmOpen(false)}
@@ -53,6 +53,7 @@ export function SignOutEverywhereButton() {
                 type="button"
                 onClick={() => setConfirmOpen(false)}
                 disabled={pending}
+                data-autofocus
                 className="inline-flex h-9 items-center rounded-md border border-white/[0.08] px-4 text-[13px] text-white/55 transition-colors hover:bg-white/[0.04] disabled:opacity-50"
               >
                 Cancel
@@ -70,8 +71,7 @@ export function SignOutEverywhereButton() {
                 {pending ? "Signing out…" : "Sign out everywhere"}
               </button>
             </div>
-          </div>
-        </div>
+        </ModalDialog>
       ) : null}
     </>
   );

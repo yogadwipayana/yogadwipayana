@@ -1,8 +1,22 @@
 import { clsx, type ClassValue } from "clsx"
+import type { KeyboardEvent } from "react"
 import { twMerge } from "tailwind-merge"
+
+import { announce } from "@/lib/client/announce"
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
+}
+
+/**
+ * True while an IME (Japanese, Chinese, Korean, …) is composing text. Keys
+ * pressed then belong to the IME: Enter confirms a candidate, Escape cancels,
+ * arrows move through candidates. Keydown handlers on text fields must ignore
+ * them or they send/commit half-typed text. `keyCode === 229` covers Safari,
+ * which clears `isComposing` before the confirming Enter reaches script.
+ */
+export function isImeComposing(e: KeyboardEvent): boolean {
+  return e.nativeEvent.isComposing || e.keyCode === 229
 }
 
 /**
@@ -88,30 +102,37 @@ export function stripMarkdown(md: string): string {
   return s.trim();
 }
 
-export async function copyToClipboard(text: string): Promise<boolean> {
-  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-    try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch {
-      // fall through to legacy path
-    }
-  }
-  if (typeof document === "undefined") return false;
+let fieldSizingSupported: boolean | undefined
+
+/**
+ * Grow a textarea to fit its content, up to `maxPx`. Where CSS
+ * `field-sizing: content` is supported the textarea sizes itself (it carries
+ * `field-sizing-content` and a `max-h-*` cap) and this does nothing, since an
+ * inline height would override it. Elsewhere this is the fallback.
+ */
+export function autosizeTextarea(el: HTMLTextAreaElement, maxPx: number): void {
+  fieldSizingSupported ??= CSS.supports("field-sizing", "content")
+  if (fieldSizingSupported) return
+  el.style.height = "auto"
+  el.style.height = `${Math.min(el.scrollHeight, maxPx)}px`
+}
+
+/**
+ * Copy text and announce the result to screen readers. The site is served over
+ * HTTPS, where the async Clipboard API is available in every supported browser,
+ * so there is no `execCommand` fallback. A missing API or a denied permission
+ * both resolve to `false`.
+ */
+export async function copyToClipboard(
+  text: string,
+  successMessage = "Copied to clipboard",
+): Promise<boolean> {
   try {
-    const ta = document.createElement("textarea");
-    ta.value = text;
-    ta.setAttribute("readonly", "");
-    ta.style.position = "fixed";
-    ta.style.top = "0";
-    ta.style.left = "0";
-    ta.style.opacity = "0";
-    document.body.appendChild(ta);
-    ta.select();
-    const ok = document.execCommand("copy");
-    document.body.removeChild(ta);
-    return ok;
+    await navigator.clipboard.writeText(text)
+    announce(successMessage)
+    return true
   } catch {
-    return false;
+    announce("Couldn't copy to the clipboard")
+    return false
   }
 }

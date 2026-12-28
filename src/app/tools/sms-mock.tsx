@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+
+import { PlayWhenVisible } from "./play-when-visible";
 import { Check, Loader2, Phone, Smartphone } from "lucide-react";
 
 /** The number and code that "arrive" each cycle — cosmetic, not a real rental. */
@@ -27,6 +29,14 @@ const rank = (phase: Phase) => PHASES.indexOf(phase);
  * by opacity) so the card height never shifts between phases.
  */
 export function SmsMockLive() {
+  return (
+    <PlayWhenVisible>
+      {(active) => <SmsMockTimeline active={active} />}
+    </PlayWhenVisible>
+  );
+}
+
+function SmsMockTimeline({ active }: { active: boolean }) {
   const [cycle, setCycle] = useState(0);
   const [phase, setPhase] = useState<Phase>("idle");
   const [countdown, setCountdown] = useState(180);
@@ -38,6 +48,8 @@ export function SmsMockLive() {
       setReduced(true);
       return;
     }
+    // Offscreen: start no new cycle (PlayWhenVisible replays on return).
+    if (!active) return;
     setCountdown(180);
     const timers = [
       window.setTimeout(() => setPhase("ordering"), 600),
@@ -50,7 +62,7 @@ export function SmsMockLive() {
       }, 7400),
     ];
     return () => timers.forEach(clearTimeout);
-  }, [cycle]);
+  }, [cycle, active]);
 
   // Tick the rental countdown while the number waits for its SMS.
   useEffect(() => {

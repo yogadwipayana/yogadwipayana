@@ -80,7 +80,7 @@ export async function POST(request: Request, { params }: RouteContext) {
 
     // Check the last user message for a slash command so the system prompt
     // is re-injected consistently on regenerate.
-    const lastUserMessage = [...history].reverse().find((m) => m.role === "user");
+    const lastUserMessage = history.findLast((m) => m.role === "user");
     const slashParsed = lastUserMessage ? parseSlash(lastUserMessage.content) : null;
 
     // The slash-command fallback, custom system prompt, and active memory are

@@ -14,7 +14,6 @@ export function FormError({ message }: FormErrorProps) {
     <p
       key={message}
       role="alert"
-      aria-live="polite"
       className="auth-error-in flex items-start gap-1.5 text-[12px] leading-snug text-red-400"
     >
       <AlertCircle className="mt-[1px] h-3.5 w-3.5 shrink-0" aria-hidden />

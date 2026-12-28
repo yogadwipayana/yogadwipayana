@@ -7,6 +7,7 @@ import {
   useCallback,
   useEffect,
   useEffectEvent,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -16,6 +17,8 @@ import { createPortal } from "react-dom";
 import {
   AlertTriangle,
   Archive,
+  ArrowDown,
+  ArrowUp,
   BarChart3,
   Brain,
   CheckCircle2,
@@ -47,6 +50,11 @@ import {
 } from "lucide-react";
 import type { ChatConversationSummary, ChatMode, ToolId } from "./data";
 import type { GeneratedImageRow } from "@/lib/server/image-service";
+import { AnchoredPopover } from "@/components/ui/AnchoredPopover";
+import { ModalDialog } from "@/components/ui/ModalDialog";
+import { useVisibleInterval } from "@/hooks/useVisibleInterval";
+import { announce } from "@/lib/client/announce";
+import { isImeComposing } from "@/lib/utils";
 import type { GenerateArgs } from "./image/workspace";
 import { ImageWorkspace } from "./image/workspace";
 
@@ -106,7 +114,21 @@ type SubItem = {
   archived?: boolean;
   /** When true, this item participates in drag-to-reorder within its section. */
   draggable?: boolean;
+  /**
+   * Set by a reorderable section: the ⋯ menu's Move up/down, the keyboard and
+   * touch alternative to dragging.
+   */
+  onMoveUp?: () => void;
+  onMoveDown?: () => void;
 };
+
+/** `ids` with the entry at `from` moved to `to`. */
+function moveId(ids: string[], from: number, to: number): string[] {
+  const next = [...ids];
+  const [moved] = next.splice(from, 1);
+  next.splice(to, 0, moved);
+  return next;
+}
 type SubSection = {
   title: string;
   items: SubItem[];
@@ -385,10 +407,16 @@ export function DashboardShell({
 
   // Toast notifications
   const [toasts, setToasts] = useState<AppToast[]>([]);
+  const dismissToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((x) => x.id !== id));
+  }, []);
+  // Dismissal timing lives in <ToastItem> so it can pause on hover and focus.
+  // A toast inserted together with its text is not reliably read out, so the
+  // message is announced through the page's existing live region instead.
   const addToast = useCallback((t: Omit<AppToast, "id">) => {
     const id = crypto.randomUUID();
     setToasts((prev) => [...prev, { ...t, id }]);
-    setTimeout(() => setToasts((prev) => prev.filter((x) => x.id !== id)), 4500);
+    announce(t.message);
   }, []);
 
   const [vpsInstancesState, setVpsInstancesState] = useState<readonly ApiVpsInstance[]>(
@@ -828,10 +856,10 @@ export function DashboardShell({
   // Poll for in-flight jobs. While any pending row exists, re-fetch the list
   // every 3s and reconcile. Surfaces completion/failure even after a reload or
   // navigating between tools.
-  // Reconciliation reads the latest `images`/`addToast` without making the
-  // interval reactive to them — otherwise the timer would be torn down and
-  // recreated on every 3s `setImages`, resetting the poll cadence.
-  const reconcilePending = useEffectEvent((fetched: GeneratedImageRow[]) => {
+  // useVisibleInterval runs each tick through an Effect Event and never
+  // overlaps ticks, so reconciliation sees the latest `images` without making
+  // the interval reactive to them (which would reset the cadence every 3s).
+  const reconcilePending = (fetched: GeneratedImageRow[]) => {
     const prevById = new Map(images.map((img) => [img.id, img]));
     for (const img of fetched) {
       const before = prevById.get(img.id);
@@ -845,27 +873,25 @@ export function DashboardShell({
       }
     }
     setImages(fetched);
-  });
+  };
 
-  useEffect(() => {
-    if (!hasPendingImage) return;
-    let cancelled = false;
-    const id = setInterval(async () => {
+  // Background status poll: low fetch priority so it never competes with
+  // requests the user is waiting on.
+  useVisibleInterval(
+    async (signal) => {
       try {
-        const res = await fetch("/api/images?limit=60");
+        const res = await fetch("/api/images?limit=60", { signal, priority: "low" });
         if (!res.ok) return;
         const data = (await res.json()) as { images: GeneratedImageRow[] };
-        if (cancelled) return;
+        if (signal.aborted) return;
         reconcilePending(data.images);
       } catch {
-        // transient — try again next tick
+        // transient or aborted — try again next tick
       }
-    }, 3000);
-    return () => {
-      cancelled = true;
-      clearInterval(id);
-    };
-  }, [hasPendingImage]);
+    },
+    3000,
+    hasPendingImage,
+  );
 
   const handleDeleteImage = useCallback(
     async (id: string) => {
@@ -945,7 +971,12 @@ export function DashboardShell({
         />
 
         {/* Main working surface */}
-        <main className="flex min-w-0 flex-1 flex-col overflow-y-auto bg-[#1c1c1c]">
+        {/* tabIndex=-1: focus lands here when a focused toast is dismissed. */}
+        <main
+          tabIndex={-1}
+          className="flex min-w-0 flex-1 flex-col overflow-y-auto bg-[#1c1c1c] outline-hidden"
+        >
+          <h1 className="sr-only">{tool.name}</h1>
           {(() => {
             const main = renderMain({
               activeTool: toolId,
@@ -1023,7 +1054,7 @@ export function DashboardShell({
         />
       ) : null}
 
-      <ToastContainer toasts={toasts} />
+      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
     </div>
   );
 }
@@ -1088,10 +1119,8 @@ function CommandPalette({
   const [memories, setMemories] = useState<PaletteEntity[] | null>(null);
   const [images, setImages] = useState<PaletteEntity[] | null>(null);
 
-  // Focus the input on mount via a ref callback (no setState-in-effect).
-  const focusInput = useCallback((el: HTMLInputElement | null) => {
-    el?.focus();
-  }, []);
+  const listId = useId();
+  const optionId = (idx: number) => `${listId}-opt-${idx}`;
 
   // One-shot fetch of cross-tool entities not already in memory.
   useEffect(() => {
@@ -1278,6 +1307,7 @@ function CommandPalette({
   }, [activeRow]);
 
   const onKeyDown = (e: React.KeyboardEvent) => {
+    if (isImeComposing(e)) return;
     if (e.key === "ArrowDown") {
       e.preventDefault();
       setActiveIndex((i) => (filtered.length ? (i + 1) % filtered.length : 0));
@@ -1288,32 +1318,30 @@ function CommandPalette({
       e.preventDefault();
       const item = filtered[activeRow];
       if (item) go(item.run);
-    } else if (e.key === "Escape") {
-      e.preventDefault();
-      onClose();
     }
+    // Escape needs no handler: the native dialog closes and calls onClose.
   };
 
   let renderedGroup: PaletteGroup | null = null;
 
-  return createPortal(
-    <div
-      className={`${figtree.className} fixed inset-0 z-[10000] flex items-start justify-center px-4 pt-[12vh] tracking-[0]`}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Command palette"
+  // Combobox pattern: focus stays in the input while arrows move the active
+  // option, which aria-activedescendant reports to screen readers.
+  return (
+    <ModalDialog
+      onClose={onClose}
+      label="Command palette"
+      className={`${figtree.className} mb-auto mt-[12vh] max-w-xl overflow-hidden rounded-xl border border-white/[0.1] bg-[#161616] tracking-[0] shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-sm`}
     >
-      <button
-        type="button"
-        aria-label="Close search"
-        className="absolute inset-0 cursor-default bg-black/60 backdrop-blur-sm"
-        onClick={onClose}
-      />
-      <div className="relative w-full max-w-xl overflow-hidden rounded-xl border border-white/[0.1] bg-[#161616] shadow-2xl">
         <div className="flex items-center gap-2 border-b border-white/[0.08] px-3">
           <Search className="h-4 w-4 shrink-0 text-white/40" aria-hidden />
           <input
-            ref={focusInput}
+            data-autofocus
+            role="combobox"
+            aria-label="Search"
+            aria-expanded="true"
+            aria-controls={listId}
+            aria-autocomplete="list"
+            aria-activedescendant={filtered.length ? optionId(activeRow) : undefined}
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -1321,7 +1349,7 @@ function CommandPalette({
             }}
             onKeyDown={onKeyDown}
             placeholder="Search conversations, tools, memory…"
-            className="h-12 w-full bg-transparent text-[14px] text-white placeholder:text-white/35 focus:outline-none"
+            className="h-12 w-full bg-transparent text-[16px] sm:text-[14px] text-white placeholder:text-white/35 focus:outline-hidden"
             autoComplete="off"
             spellCheck={false}
           />
@@ -1330,7 +1358,13 @@ function CommandPalette({
           </kbd>
         </div>
 
-        <div ref={listRef} className="max-h-[55vh] overflow-y-auto py-1">
+        <div
+          ref={listRef}
+          id={listId}
+          role="listbox"
+          aria-label="Results"
+          className="max-h-[55vh] overflow-y-auto py-1"
+        >
           {filtered.length === 0 ? (
             <p className="px-4 py-8 text-center text-[13px] text-white/40">
               No matches for “{query}”.
@@ -1342,14 +1376,21 @@ function CommandPalette({
               const active = idx === activeRow;
               const Icon = item.icon;
               return (
-                <div key={item.id}>
+                <div key={item.id} role="none">
                   {showHeader ? (
-                    <p className="px-3 pt-2 pb-1 text-[10px] font-medium uppercase tracking-[0.08em] text-white/35">
+                    <p
+                      aria-hidden
+                      className="px-3 pt-2 pb-1 text-[10px] font-medium uppercase tracking-[0.08em] text-white/35"
+                    >
                       {item.group}
                     </p>
                   ) : null}
                   <button
                     type="button"
+                    id={optionId(idx)}
+                    role="option"
+                    aria-selected={active}
+                    tabIndex={-1}
                     data-idx={idx}
                     onClick={() => go(item.run)}
                     onMouseMove={() => setActiveIndex(idx)}
@@ -1373,9 +1414,7 @@ function CommandPalette({
             })
           )}
         </div>
-      </div>
-    </div>,
-    document.body,
+    </ModalDialog>
   );
 }
 
@@ -1383,40 +1422,111 @@ function CommandPalette({
 /*  Toast (portal — rendered into document.body to escape overflow/stacking) */
 /* -------------------------------------------------------------------------- */
 
-function ToastContainer({ toasts }: { toasts: AppToast[] }) {
+/** Success toasts auto-dismiss after this long; error toasts stay until closed. */
+const TOAST_DISMISS_MS = 6000;
+
+function ToastContainer({
+  toasts,
+  onDismiss,
+}: {
+  toasts: AppToast[];
+  onDismiss: (id: string) => void;
+}) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => { setMounted(true); }, []);
   if (!mounted) return null;
 
+  // A named region (not a live region: announce() speaks each message) so
+  // screen-reader users can find and dismiss toasts in one consistent place.
   return createPortal(
-    <div
-      aria-live="polite"
-      aria-atomic="false"
+    <section
+      aria-label="Notifications"
       className={`${figtree.className} pointer-events-none fixed bottom-5 right-5 z-[9999] flex flex-col gap-2 tracking-[0]`}
       style={{ maxWidth: "calc(100vw - 2.5rem)" }}
     >
-      {toasts.map((toast) => (
-        <div
+      {toasts.map((toast, i) => (
+        <ToastItem
           key={toast.id}
-          role="status"
-          className={`pointer-events-auto flex min-w-[260px] items-start gap-3 rounded-xl border px-4 py-3 text-[13px] font-medium shadow-2xl ${
-            toast.type === "success"
-              ? "border-[#3ecf8e]/40 bg-[#0f1f18] text-[#3ecf8e]"
-              : "border-red-500/40 bg-[#1f0f0f] text-red-300"
-          }`}
-        >
-          <span className="mt-px shrink-0">
-            {toast.type === "success" ? (
-              <CheckCircle2 className="h-4 w-4" aria-hidden />
-            ) : (
-              <XCircle className="h-4 w-4" aria-hidden />
-            )}
-          </span>
-          <span className="leading-snug">{toast.message}</span>
-        </div>
+          toast={toast}
+          onDismiss={(id, hadFocus) => {
+            // Keep keyboard focus in the stack when a focused toast closes.
+            if (hadFocus) {
+              const next = toasts[i + 1] ?? toasts[i - 1];
+              const target = next
+                ? document.querySelector<HTMLElement>(`[data-toast-close="${next.id}"]`)
+                : document.querySelector<HTMLElement>("main");
+              target?.focus();
+            }
+            onDismiss(id);
+          }}
+        />
       ))}
-    </div>,
+    </section>,
     document.body,
+  );
+}
+
+function ToastItem({
+  toast,
+  onDismiss,
+}: {
+  toast: AppToast;
+  onDismiss: (id: string, hadFocus: boolean) => void;
+}) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const remainingRef = useRef(TOAST_DISMISS_MS);
+  const autoDismiss = toast.type === "success";
+  const paused = hovered || focused;
+
+  const dismiss = () =>
+    onDismiss(toast.id, rootRef.current?.contains(document.activeElement) ?? false);
+  const onTimeout = useEffectEvent(dismiss);
+
+  useEffect(() => {
+    if (!autoDismiss || paused) return;
+    const startedAt = Date.now();
+    const timer = setTimeout(onTimeout, remainingRef.current);
+    return () => {
+      clearTimeout(timer);
+      remainingRef.current = Math.max(1000, remainingRef.current - (Date.now() - startedAt));
+    };
+  }, [autoDismiss, paused]);
+
+  return (
+    <div
+      ref={rootRef}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
+      }}
+      className={`pointer-events-auto flex min-w-[260px] items-start gap-3 rounded-xl border py-3 pl-4 pr-2 text-[13px] font-medium shadow-2xl ${
+        toast.type === "success"
+          ? "border-[#3ecf8e]/40 bg-[#0f1f18] text-[#3ecf8e]"
+          : "border-red-500/40 bg-[#1f0f0f] text-red-300"
+      }`}
+    >
+      <span className="mt-px shrink-0">
+        {toast.type === "success" ? (
+          <CheckCircle2 className="h-4 w-4" aria-hidden />
+        ) : (
+          <XCircle className="h-4 w-4" aria-hidden />
+        )}
+      </span>
+      <span className="min-w-0 flex-1 leading-snug">{toast.message}</span>
+      <button
+        type="button"
+        data-toast-close={toast.id}
+        onClick={dismiss}
+        aria-label="Dismiss notification"
+        className="-my-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md opacity-60 transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-current"
+      >
+        <X className="h-3.5 w-3.5" aria-hidden />
+      </button>
+    </div>
   );
 }
 
@@ -1656,7 +1766,7 @@ function TopBar({
         <button
           type="button"
           onClick={onSearchOpen}
-          className="group hidden h-8 w-52 items-center gap-2 rounded-md border border-white/[0.08] bg-white/[0.03] pr-1.5 pl-2.5 text-[12px] text-white/45 transition-colors hover:border-white/[0.14] hover:bg-white/[0.06] hover:text-white/75 focus-visible:border-white/[0.2] focus-visible:text-white/75 focus-visible:outline-none md:flex lg:w-64"
+          className="group hidden h-8 w-52 items-center gap-2 rounded-md border border-white/[0.08] bg-white/[0.03] pr-1.5 pl-2.5 text-[12px] text-white/45 transition-colors hover:border-white/[0.14] hover:bg-white/[0.06] hover:text-white/75 focus-visible:border-white/[0.2] focus-visible:text-white/75 focus-visible:outline-hidden md:flex lg:w-64"
         >
           <Search
             className="h-3.5 w-3.5 shrink-0 text-white/35 transition-colors group-hover:text-white/60"
@@ -1695,25 +1805,7 @@ function AccountMenu() {
   const user = useDashboardUser();
   const [open, setOpen] = useState(false);
   const [signingOut, startSignOut] = useTransition();
-  const containerRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onClickOutside = (e: MouseEvent) => {
-      if (!containerRef.current?.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("mousedown", onClickOutside);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onClickOutside);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
+  const menuId = useId();
 
   const handleSignOut = () => {
     setOpen(false);
@@ -1726,26 +1818,25 @@ function AccountMenu() {
   const who = user?.displayName || user?.email;
 
   return (
-    <div ref={containerRef} className="relative ml-1">
+    <div className="relative ml-1">
       <button
         type="button"
         aria-label={who ? `Account menu for ${who}` : "Account menu"}
         title={who ?? undefined}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
+        popoverTarget={menuId}
         className="inline-flex rounded-full hover:opacity-90"
       >
         <Avatar name={user?.displayName} email={user?.email} />
       </button>
-      {open ? (
-        <div
-          role="menu"
-          className="absolute right-0 top-9 z-30 min-w-[160px] overflow-hidden rounded-md border border-white/[0.08] bg-[#171717] py-1 shadow-[0_8px_24px_rgba(0,0,0,0.45)]"
-        >
+      <AnchoredPopover
+        id={menuId}
+        open={open}
+        onOpenChange={setOpen}
+        placement={{ side: "bottom", align: "end", gap: 4 }}
+        className="min-w-[160px] overflow-hidden rounded-md border border-white/[0.08] bg-[#171717] py-1 shadow-[0_8px_24px_rgba(0,0,0,0.45)]"
+      >
           <button
             type="button"
-            role="menuitem"
             onClick={handleSignOut}
             disabled={signingOut}
             className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[13px] text-white/80 transition-colors hover:bg-white/[0.05] hover:text-white disabled:opacity-60"
@@ -1753,8 +1844,7 @@ function AccountMenu() {
             <LogOut className="h-3.5 w-3.5" aria-hidden />
             {signingOut ? "Signing out…" : "Sign out"}
           </button>
-        </div>
-      ) : null}
+      </AnchoredPopover>
     </div>
   );
 }
@@ -2045,11 +2135,17 @@ function SubSidebarSection({
       handleDragEnd();
       return;
     }
-    const next = [...ids];
-    const [moved] = next.splice(fromIdx, 1);
-    next.splice(toIdx, 0, moved);
-    section.onReorder(next);
+    section.onReorder(moveId(ids, fromIdx, toIdx));
     handleDragEnd();
+  };
+
+  const moveBy = (from: number, delta: -1 | 1) => {
+    if (!section.onReorder) return;
+    const to = from + delta;
+    const ids = section.items.map((i) => i.id);
+    if (to < 0 || to >= ids.length) return;
+    section.onReorder(moveId(ids, from, to));
+    announce(`${section.items[from].label} moved to position ${to + 1} of ${ids.length}`);
   };
 
   const scrollable = section.scrollable;
@@ -2065,8 +2161,9 @@ function SubSidebarSection({
         </p>
       ) : (
         <ul className={`flex flex-col gap-px ${scrollable ? "min-h-0 flex-1 overflow-y-auto" : ""}`}>
-          {section.items.map((item) => {
+          {section.items.map((item, idx) => {
             const draggable = reorderable && item.draggable !== false;
+            const last = section.items.length - 1;
             const isDragging = draggingId === item.id;
             const isDropTarget = dragOverId === item.id && draggingId !== item.id;
             return (
@@ -2087,7 +2184,15 @@ function SubSidebarSection({
                 } ${isDragging ? "opacity-40" : ""}`}
               >
                 <SubItemButton
-                  item={item}
+                  item={
+                    draggable
+                      ? {
+                          ...item,
+                          onMoveUp: idx > 0 ? () => moveBy(idx, -1) : undefined,
+                          onMoveDown: idx < last ? () => moveBy(idx, 1) : undefined,
+                        }
+                      : item
+                  }
                   active={item.id === activeItem}
                   onClick={() => onSelectItem(item.id)}
                 />
@@ -2121,7 +2226,7 @@ function SubSidebarSearch({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
-          className="w-full rounded-md border border-white/[0.06] bg-white/[0.03] pl-7 pr-2 py-1.5 text-[16px] text-white placeholder:text-white/25 outline-none transition-colors focus:border-white/[0.16] sm:text-[12px]"
+          className="w-full rounded-md border border-white/[0.06] bg-white/[0.03] pl-7 pr-2 py-1.5 text-[16px] text-white placeholder:text-white/25 outline-hidden transition-colors focus:border-white/[0.16] sm:text-[12px]"
         />
       </div>
     </div>
@@ -2137,14 +2242,13 @@ function SubItemButton({
   active: boolean;
   onClick: () => void;
 }) {
-  const hasMenu = Boolean(item.onDelete || item.onRename || item.onPin || item.onArchive);
+  const hasMenu = Boolean(
+    item.onDelete || item.onRename || item.onPin || item.onArchive || item.onMoveUp || item.onMoveDown,
+  );
   const [menuOpen, setMenuOpen] = useState(false);
-  const [menuPos, setMenuPos] = useState<{ top: number; right: number } | null>(null);
+  const menuId = useId();
   const [renaming, setRenaming] = useState(false);
   const [draft, setDraft] = useState(item.label);
-  const menuContainerRef = useRef<HTMLDivElement | null>(null);
-  const menuPopupRef = useRef<HTMLDivElement | null>(null);
-  const triggerRef = useRef<HTMLButtonElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   // Sync draft with label if it changes externally (after optimistic rename)
@@ -2153,42 +2257,6 @@ function SubItemButton({
     setLastLabel(item.label);
     setDraft(item.label);
   }
-
-  // Close menu on outside click
-  useEffect(() => {
-    if (!menuOpen) return;
-    const handler = (e: MouseEvent) => {
-      const target = e.target as Node;
-      if (
-        !menuContainerRef.current?.contains(target) &&
-        !menuPopupRef.current?.contains(target)
-      ) {
-        setMenuOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, [menuOpen]);
-
-  // Reposition the portal-rendered menu while open (scroll/resize)
-  useEffect(() => {
-    if (!menuOpen) return;
-    const place = () => {
-      const rect = triggerRef.current?.getBoundingClientRect();
-      if (!rect) return;
-      setMenuPos({
-        top: rect.bottom + 4,
-        right: window.innerWidth - rect.right,
-      });
-    };
-    place();
-    window.addEventListener("scroll", place, true);
-    window.addEventListener("resize", place);
-    return () => {
-      window.removeEventListener("scroll", place, true);
-      window.removeEventListener("resize", place);
-    };
-  }, [menuOpen]);
 
   // Focus & select input when rename mode activates
   useEffect(() => {
@@ -2239,19 +2307,20 @@ function SubItemButton({
   // ── Inline rename mode ────────────────────────────────────────────────────
   if (renaming) {
     return (
-      <div className={`flex items-center gap-1.5 rounded-md px-2.5 py-2.5 sm:py-1.5 ${active ? "bg-white/[0.06]" : ""}`}>
+      <div className={`flex items-center gap-1.5 rounded-md px-2.5 py-2.5 sm:py-1.5 focus-within:ring-1 focus-within:ring-[#3ecf8e]/40 ${active ? "bg-white/[0.06]" : ""}`}>
         {statusDot}
         <input
           ref={inputRef}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
+            if (isImeComposing(e)) return;
             if (e.key === "Enter") { e.preventDefault(); commitRename(); }
             if (e.key === "Escape") { setDraft(item.label); setRenaming(false); }
           }}
           onBlur={commitRename}
           maxLength={200}
-          className="min-w-0 flex-1 bg-transparent text-[13px] text-white outline-none placeholder:text-white/30"
+          className="min-w-0 flex-1 bg-transparent text-[16px] sm:text-[13px] text-white outline-hidden placeholder:text-white/30"
         />
         <button
           type="button"
@@ -2268,28 +2337,46 @@ function SubItemButton({
   // ── 3-dots context menu ───────────────────────────────────────────────────
   const menuButton = hasMenu ? (
     <div
-      ref={menuContainerRef}
       className="relative shrink-0"
       onClick={(e) => e.stopPropagation()}
       onKeyDown={(e) => e.stopPropagation()}
     >
       <button
-        ref={triggerRef}
         type="button"
-        onClick={(e) => { e.stopPropagation(); setMenuOpen((v) => !v); }}
-        aria-label="More options"
-        className="inline-flex h-6 w-6 items-center justify-center rounded text-white/30 transition-colors hover:bg-white/[0.08] hover:text-white/70 focus:outline-none"
+        popoverTarget={menuId}
+        aria-label={`More options for ${item.label}`}
+        className="inline-flex h-6 w-6 items-center justify-center rounded text-white/30 transition-colors hover:bg-white/[0.08] hover:text-white/70 focus:outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3ecf8e]"
       >
         <MoreHorizontal className="h-3.5 w-3.5" aria-hidden />
       </button>
 
-      {menuOpen && menuPos && createPortal(
-        <div
-          ref={menuPopupRef}
-          style={{ position: "fixed", top: menuPos.top, right: menuPos.right }}
-          className={`${figtree.className} z-[60] min-w-[148px] overflow-hidden rounded-lg border border-white/[0.08] bg-[#1a1a1a] py-1 tracking-[0] shadow-[0_8px_24px_rgba(0,0,0,0.5)]`}
-          onClick={(e) => e.stopPropagation()}
-        >
+      <AnchoredPopover
+        id={menuId}
+        open={menuOpen}
+        onOpenChange={setMenuOpen}
+        placement={{ side: "bottom", align: "end", gap: 4 }}
+        className={`${figtree.className} min-w-[148px] overflow-hidden rounded-lg border border-white/[0.08] bg-[#1a1a1a] py-1 tracking-[0] shadow-[0_8px_24px_rgba(0,0,0,0.5)]`}
+      >
+          {item.onMoveUp && (
+            <button
+              type="button"
+              onClick={() => { setMenuOpen(false); item.onMoveUp?.(); }}
+              className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-[12px] text-white/75 transition-colors hover:bg-white/[0.05] hover:text-white"
+            >
+              <ArrowUp className="h-3 w-3 shrink-0 text-white/40" aria-hidden />
+              Move up
+            </button>
+          )}
+          {item.onMoveDown && (
+            <button
+              type="button"
+              onClick={() => { setMenuOpen(false); item.onMoveDown?.(); }}
+              className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-[12px] text-white/75 transition-colors hover:bg-white/[0.05] hover:text-white"
+            >
+              <ArrowDown className="h-3 w-3 shrink-0 text-white/40" aria-hidden />
+              Move down
+            </button>
+          )}
           {item.onRename && (
             <button
               type="button"
@@ -2330,9 +2417,7 @@ function SubItemButton({
               {item.deleteLabel ?? "Delete"}
             </button>
           )}
-        </div>,
-        document.body
-      )}
+      </AnchoredPopover>
     </div>
   ) : null;
 
@@ -2404,17 +2489,27 @@ function MobileDrawer({
   onSearchChange?: (next: string) => void;
   searchPlaceholder?: string;
 }) {
-  return (
-    <div className="fixed inset-0 z-40 flex sm:hidden">
-      <button
-        type="button"
-        aria-label="Close navigation"
-        onClick={onClose}
-        className="absolute inset-0 bg-black/60"
-      />
+  // The drawer only exists below `sm`. If the window widens while it is open,
+  // close it: a CSS-hidden modal would leave the whole page inert.
+  const closeOnWide = useEffectEvent(onClose);
+  useEffect(() => {
+    const wide = window.matchMedia("(min-width: 640px)");
+    const onChange = () => {
+      if (wide.matches) closeOnWide();
+    };
+    onChange();
+    wide.addEventListener("change", onChange);
+    return () => wide.removeEventListener("change", onChange);
+  }, []);
 
+  return (
+    <ModalDialog
+      onClose={onClose}
+      label="Navigation"
+      className="m-0 h-dvh max-h-dvh w-[92%] max-w-[320px] overflow-hidden bg-[#0f0f0f] shadow-[16px_0_48px_rgba(0,0,0,0.45)] backdrop:bg-black/60 backdrop:backdrop-blur-none"
+    >
       {/* Side-by-side layout: primary rail + sub-sidebar, mirroring desktop */}
-      <aside className="relative flex w-[92%] max-w-[320px] bg-[#0f0f0f] shadow-[16px_0_48px_rgba(0,0,0,0.45)]">
+      <div className="flex h-full">
         {/* Primary rail */}
         <div className="flex w-12 shrink-0 flex-col border-r border-white/[0.08] py-2">
           <nav
@@ -2466,7 +2561,8 @@ function MobileDrawer({
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close"
+              aria-label="Close navigation"
+              data-autofocus
               className="inline-flex h-8 w-8 items-center justify-center rounded-md text-white/70 hover:bg-white/5 hover:text-white"
             >
               <X className="h-4 w-4" aria-hidden />
@@ -2487,7 +2583,7 @@ function MobileDrawer({
             searching={Boolean(search && search.trim().length > 0)}
           />
         </div>
-      </aside>
-    </div>
+      </div>
+    </ModalDialog>
   );
 }

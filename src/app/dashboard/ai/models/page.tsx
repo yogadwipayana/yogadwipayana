@@ -5,6 +5,7 @@ import { Check, Copy, Search, Terminal } from "lucide-react";
 
 import { DiscountBadge, RegularPrice } from "@/components/ui/PriceCut";
 import { ProviderIcon } from "@/components/ui/ProviderIcons";
+import { copyToClipboard } from "@/lib/utils";
 
 import { AI_MODELS } from "../../data";
 
@@ -109,11 +110,10 @@ export default function AiModelsPage() {
   const [query, setQuery] = useState("");
   const [copied, setCopied] = useState<string | null>(null);
 
-  function copy(text: string, key: string) {
-    navigator.clipboard.writeText(text).then(() => {
-      setCopied(key);
-      setTimeout(() => setCopied((prev) => (prev === key ? null : prev)), 1500);
-    });
+  async function copy(text: string, key: string) {
+    if (!(await copyToClipboard(text))) return;
+    setCopied(key);
+    setTimeout(() => setCopied((prev) => (prev === key ? null : prev)), 1500);
   }
 
   const filtered = AI_MODELS.filter(
@@ -124,11 +124,12 @@ export default function AiModelsPage() {
       m.modelId.toLowerCase().includes(query.toLowerCase()),
   );
 
-  /* Group by provider */
-  const grouped = filtered.reduce<Record<string, typeof AI_MODELS>>((acc, m) => {
-    (acc[m.provider] ??= []).push(m);
-    return acc;
-  }, {});
+  /* Group by provider. groupBy only creates keys that have models, so no
+     bucket is ever undefined. */
+  const grouped = Object.groupBy(filtered, (m) => m.provider) as Record<
+    string,
+    typeof AI_MODELS
+  >;
 
   return (
     <div className="pb-12 text-white">
@@ -148,7 +149,7 @@ export default function AiModelsPage() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Filter models…"
-              className="w-40 bg-transparent text-[13px] text-white placeholder:text-white/25 focus:outline-none"
+              className="w-40 bg-transparent text-[16px] sm:text-[13px] text-white placeholder:text-white/25 focus:outline-hidden"
             />
           </div>
         </div>
@@ -165,6 +166,7 @@ export default function AiModelsPage() {
         {/* Desktop table */}
         <div className="hidden overflow-hidden rounded-lg border border-white/[0.08] md:block">
           <table className="w-full text-[12px]">
+            <caption className="sr-only">Available models and prices, USD per million tokens</caption>
             <thead>
               <tr className="border-b border-white/[0.06] bg-[#171717]">
                 {["Model", "Provider", "Context", "Input / 1M", "Output / 1M", "Model ID"].map((h) => (

@@ -215,7 +215,7 @@ export function MemoryView() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Filter memories…"
-              className="h-8 w-full rounded-md border border-white/[0.08] bg-white/[0.03] pl-7 pr-3 text-[12px] text-white placeholder:text-white/25 outline-none transition-colors focus:border-white/[0.16] sm:w-[220px]"
+              className="h-8 w-full rounded-md border border-white/[0.08] bg-white/[0.03] pl-7 pr-3 text-[16px] sm:text-[12px] text-white placeholder:text-white/25 outline-hidden transition-colors focus:border-white/[0.16] sm:w-[220px]"
             />
           </div>
         </div>
@@ -242,7 +242,7 @@ export function MemoryView() {
             rows={2}
             maxLength={2000}
             placeholder="Add a memory, e.g. “I deploy with Docker on Tencent Lighthouse” or “Always reply in Bahasa Indonesia”."
-            className="w-full resize-y rounded-md border border-white/[0.06] bg-white/[0.02] px-3 py-2 text-[13px] leading-relaxed text-white placeholder:text-white/25 outline-none transition-colors focus:border-white/[0.16]"
+            className="w-full resize-y rounded-md border border-white/[0.06] bg-white/[0.02] px-3 py-2 text-[16px] sm:text-[13px] leading-relaxed text-white placeholder:text-white/25 outline-hidden transition-colors focus:border-white/[0.16]"
           />
           <div className="mt-2 flex items-center justify-between gap-2">
             <span className="text-[11px] text-white/25">
@@ -334,7 +334,7 @@ function MemoryCard({
         type="button"
         role="switch"
         aria-checked={memory.is_active}
-        aria-label={memory.is_active ? "Deactivate memory" : "Activate memory"}
+        aria-label="Use this memory"
         onClick={() => onToggle(memory.id, !memory.is_active)}
         className={`mt-0.5 inline-flex h-4 w-7 shrink-0 items-center rounded-full p-0.5 transition-colors ${
           memory.is_active ? "bg-[#3ecf8e]" : "bg-white/[0.12]"
@@ -367,7 +367,7 @@ function MemoryCard({
             onBlur={commit}
             rows={2}
             maxLength={2000}
-            className="w-full resize-y rounded-md border border-white/[0.12] bg-white/[0.02] px-2.5 py-1.5 text-[13px] leading-relaxed text-white outline-none focus:border-white/[0.2]"
+            className="w-full resize-y rounded-md border border-white/[0.12] bg-white/[0.02] px-2.5 py-1.5 text-[16px] sm:text-[13px] leading-relaxed text-white outline-hidden focus:border-white/[0.2]"
           />
         ) : (
           <p className="whitespace-pre-wrap break-words text-[13px] leading-relaxed text-white/85">

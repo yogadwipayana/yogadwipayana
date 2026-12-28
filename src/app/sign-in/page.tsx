@@ -15,7 +15,11 @@ export const metadata: Metadata = pageMetadata({
 });
 
 function FormFallback() {
-  return <div className="h-[248px] animate-pulse rounded-md bg-white/[0.02]" />;
+  return (
+    <div aria-busy="true" className="h-[248px] animate-pulse rounded-md bg-white/[0.02]">
+      <span className="sr-only">Loading sign-in form…</span>
+    </div>
+  );
 }
 
 export default function SignInPage() {

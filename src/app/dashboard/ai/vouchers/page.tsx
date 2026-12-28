@@ -143,6 +143,7 @@ export default async function AiVouchersPage() {
               {/* Desktop: table */}
               <div className="hidden overflow-x-auto sm:block">
                 <table className="w-full text-left">
+                  <caption className="sr-only">Redeemed vouchers</caption>
                   <thead>
                     <tr className="border-b border-white/[0.05] text-[10px] uppercase tracking-[0.1em] text-white/30">
                       <th className="px-5 py-3 font-medium">Voucher code</th>

@@ -693,7 +693,7 @@ export default async function Home() {
                   <Reveal delay={i * 70} className="h-full">
                     <Link
                       href={tool.href}
-                      className={`card-sheen group flex h-full flex-col overflow-hidden rounded-xl border bg-[#1c1c1c] transition-all duration-200 hover:-translate-y-0.5 ${
+                      className={`card-sheen group flex h-full flex-col overflow-hidden rounded-xl border bg-[#1c1c1c] transition duration-200 hover:-translate-y-0.5 ${
                         tool.accent
                           ? "border-[#3ecf8e]/25 hover:border-[#3ecf8e]/45"
                           : "border-white/[0.08] hover:border-white/20"
@@ -717,7 +717,7 @@ export default async function Home() {
                           <h3 className="flex items-center gap-1.5 text-lg font-medium text-white">
                             {tool.name}
                             <ArrowRight
-                              className="h-4 w-4 -translate-x-1 text-white/40 opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100"
+                              className="h-4 w-4 -translate-x-1 text-white/40 opacity-0 transition group-hover:translate-x-0 group-hover:opacity-100"
                               aria-hidden
                             />
                           </h3>
@@ -800,6 +800,7 @@ export default async function Home() {
                   </span>
                 </div>
                 <table className="w-full text-left text-[13px]">
+                  <caption className="sr-only">Model pricing, USD per million tokens</caption>
                   <tbody>
                     {ROUTER_MODELS.map((model) => (
                       <tr
@@ -882,7 +883,7 @@ export default async function Home() {
                     <Reveal delay={i * 80} className="h-full">
                       <Link
                         href="/store"
-                        className={`card-sheen group relative flex h-full flex-col overflow-hidden rounded-2xl border p-6 transition-all duration-200 hover:-translate-y-1 sm:p-7 ${
+                        className={`card-sheen group relative flex h-full flex-col overflow-hidden rounded-2xl border p-6 transition duration-200 hover:-translate-y-1 sm:p-7 ${
                           featured
                             ? "border-[#3ecf8e]/40 bg-[#101d17] shadow-[0_1px_0_0_rgba(62,207,142,0.12)_inset,0_24px_60px_-32px_rgba(62,207,142,0.45)] hover:border-[#3ecf8e]/60 hover:shadow-[0_1px_0_0_rgba(62,207,142,0.16)_inset,0_28px_70px_-30px_rgba(62,207,142,0.55)] md:-my-2"
                             : "border-white/[0.08] bg-[#1c1c1c] hover:border-white/20 hover:shadow-[0_24px_60px_-40px_rgba(0,0,0,0.8)]"

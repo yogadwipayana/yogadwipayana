@@ -163,7 +163,12 @@ function CodeBlock({ lang, code }: { lang?: string; code: string }) {
           {copied ? "Copied" : "Copy"}
         </button>
       </div>
-      <pre className="overflow-x-auto p-3 font-mono text-[12.5px] leading-relaxed text-white/85">
+      <pre
+        tabIndex={0}
+        role="region"
+        aria-label={lang ? `${lang} code` : "Code"}
+        className="overflow-x-auto p-3 font-mono text-[12.5px] leading-relaxed text-white/85 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#3ecf8e]/60"
+      >
         <code
           className={`hljs${lang ? ` language-${lang}` : ""}`}
           dangerouslySetInnerHTML={{ __html: html }}

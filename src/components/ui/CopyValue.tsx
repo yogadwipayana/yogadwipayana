@@ -26,7 +26,7 @@ export function CopyValue({ value, className }: CopyValueProps) {
     <button
       type="button"
       onClick={handleCopy}
-      aria-label={copied ? "Copied" : `Copy ${value}`}
+      aria-label={`Copy ${value}`}
       className={`group inline-flex max-w-full items-center gap-2 rounded-md border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5 font-mono text-[13px] text-[#3ecf8e] transition-colors hover:border-[#3ecf8e]/30${className ? ` ${className}` : ""}`}
     >
       <span className="truncate">{value}</span>

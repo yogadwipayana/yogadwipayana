@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+
+import { PlayWhenVisible } from "./play-when-visible";
 import Image from "next/image";
 import { ImagePlus } from "lucide-react";
 
@@ -37,6 +39,14 @@ type Phase = (typeof PHASES)[number];
  * the actual router) develops into place. Each cycle moves to the next tile.
  */
 export function ImageMockLive() {
+  return (
+    <PlayWhenVisible>
+      {(active) => <ImageMockTimeline active={active} />}
+    </PlayWhenVisible>
+  );
+}
+
+function ImageMockTimeline({ active }: { active: boolean }) {
   const [cycle, setCycle] = useState(0);
   const [phase, setPhase] = useState<Phase>("idle");
   const [chars, setChars] = useState(0);
@@ -51,9 +61,11 @@ export function ImageMockLive() {
       setReduced(true);
       return;
     }
+    // Offscreen: start no new cycle (PlayWhenVisible replays on return).
+    if (!active) return;
     const timer = window.setTimeout(() => setPhase("typing"), 400);
     return () => clearTimeout(timer);
-  }, [cycle]);
+  }, [cycle, active]);
 
   // Type the prompt one character at a time.
   useEffect(() => {
@@ -124,7 +136,7 @@ export function ImageMockLive() {
                 alt={shot.alt}
                 fill
                 sizes="(min-width: 640px) 210px, 45vw"
-                className={`object-cover transition-all duration-700 ${
+                className={`object-cover transition duration-700 ${
                   revealed
                     ? "scale-100 opacity-100 blur-0"
                     : "scale-105 opacity-0 blur-md"

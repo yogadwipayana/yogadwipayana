@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ExternalLink, Ticket, X } from "lucide-react";
 
+import { ModalDialog, SHEET_PANEL_CLASS } from "@/components/ui/ModalDialog";
 import { formatIdr } from "@/lib/money";
 import { SMS_VOUCHER_URL } from "@/lib/store-links";
 
@@ -28,16 +29,6 @@ export function RedeemVoucherModal() {
     setResult(null);
     setError(null);
   }
-
-  // Esc closes. Bound only while open so the listener isn't live on every page.
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open]);
 
   async function handleRedeem(e: React.FormEvent) {
     e.preventDefault();
@@ -85,27 +76,19 @@ export function RedeemVoucherModal() {
       </button>
 
       {open && (
-        <>
-          <button
-            type="button"
-            aria-label="Close"
-            onClick={close}
-            className="fixed inset-0 z-40 cursor-default bg-black/70 backdrop-blur-[2px]"
-          />
-          <div className="fixed inset-0 z-50 flex items-end justify-center px-4 pb-4 pt-16 sm:items-center sm:p-6">
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="redeem-balance-title"
-              className="relative max-h-[calc(100vh-5rem)] w-full max-w-[460px] overflow-y-auto rounded-xl border border-white/[0.1] bg-[#171717] p-6 shadow-[0_24px_64px_rgba(0,0,0,0.5)] sm:max-h-[calc(100vh-3rem)]"
-            >
+        <ModalDialog
+          onClose={close}
+          labelledBy="redeem-balance-title"
+          dismissible={!loading}
+          className={`${SHEET_PANEL_CLASS} max-w-[460px]`}
+        >
               <div className="flex items-center justify-between">
-                <h3
+                <h1
                   id="redeem-balance-title"
                   className="text-[16px] font-medium text-white"
                 >
                   Redeem SMS voucher
-                </h3>
+                </h1>
                 <button
                   type="button"
                   onClick={close}
@@ -154,6 +137,7 @@ export function RedeemVoucherModal() {
                       <Ticket className="h-4 w-4 shrink-0 text-white/30" aria-hidden />
                       <input
                         id="balance-voucher-code"
+                        data-autofocus
                         type="text"
                         value={code}
                         onChange={(e) => {
@@ -164,7 +148,7 @@ export function RedeemVoucherModal() {
                         placeholder="V-XXXX-XXXX-XXXX"
                         autoComplete="off"
                         spellCheck={false}
-                        className="w-full bg-transparent px-3 py-2.5 font-mono text-[14px] tracking-wide text-white placeholder:font-sans placeholder:tracking-normal placeholder:text-white/20 focus:outline-none disabled:opacity-50"
+                        className="w-full bg-transparent px-3 py-2.5 font-mono text-[16px] sm:text-[14px] tracking-wide text-white placeholder:font-sans placeholder:tracking-normal placeholder:text-white/20 focus:outline-hidden disabled:opacity-50"
                       />
                     </div>
                     <a
@@ -201,9 +185,7 @@ export function RedeemVoucherModal() {
                   </div>
                 </form>
               )}
-            </div>
-          </div>
-        </>
+        </ModalDialog>
       )}
     </>
   );

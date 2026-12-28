@@ -11,6 +11,9 @@ import {
   Trash2,
 } from "lucide-react";
 
+import { announce } from "@/lib/client/announce";
+import { copyToClipboard } from "@/lib/utils";
+
 type GeneratedImage = {
   id: string;
   url: string;
@@ -145,7 +148,7 @@ export function GalleryView() {
     const base = q
       ? images.filter((img) => img.prompt.toLowerCase().includes(q))
       : images;
-    return [...base].sort((a, b) => {
+    return base.toSorted((a, b) => {
       const diff =
         new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
       return sortOrder === "desc" ? -diff : diff;
@@ -186,14 +189,14 @@ export function GalleryView() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Filter loaded…"
-                className="h-8 w-[180px] rounded-md border border-white/[0.08] bg-white/[0.03] pl-7 pr-3 text-[12px] text-white placeholder:text-white/25 outline-none transition-colors focus:border-white/[0.16] sm:w-[220px]"
+                className="h-8 w-[180px] rounded-md border border-white/[0.08] bg-white/[0.03] pl-7 pr-3 text-[16px] sm:text-[12px] text-white placeholder:text-white/25 outline-hidden transition-colors focus:border-white/[0.16] sm:w-[220px]"
               />
             </div>
             {/* Sort */}
             <select
               value={sortOrder}
               onChange={(e) => setSortOrder(e.target.value as SortOrder)}
-              className="h-8 rounded-md border border-white/[0.08] bg-[#171717] px-2.5 text-[12px] text-white/70 outline-none transition-colors hover:border-white/[0.14] focus:border-white/[0.16]"
+              className="h-8 rounded-md border border-white/[0.08] bg-[#171717] px-2.5 text-[16px] sm:text-[12px] text-white/70 outline-hidden transition-colors hover:border-white/[0.14] focus:border-white/[0.16]"
               aria-label="Sort order"
             >
               <option value="desc">Date: newest</option>
@@ -275,15 +278,15 @@ function ImageCard({
       await navigator.clipboard.write([
         new ClipboardItem({ "image/png": pngBlob }),
       ]);
+      announce("Image copied to clipboard");
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
       // Fallback: copy the URL as text if clipboard image API is unavailable
-      try {
-        await navigator.clipboard.writeText(image.url);
+      if (await copyToClipboard(image.url, "Image link copied to clipboard")) {
         setCopied(true);
         setTimeout(() => setCopied(false), 1500);
-      } catch {}
+      }
     }
   };
 
@@ -300,7 +303,9 @@ function ImageCard({
         setTimeout(() => setShareError(null), 2500);
         return;
       }
-      await navigator.clipboard.writeText(data.url);
+      if (!(await copyToClipboard(data.url, "Share link copied to clipboard"))) {
+        throw new Error("clipboard");
+      }
       setLinkCopied(true);
       setTimeout(() => setLinkCopied(false), 1500);
     } catch {

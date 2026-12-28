@@ -182,7 +182,7 @@ export function SystemPromptsView() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Filter prompts…"
-                className="h-8 w-full rounded-md border border-white/[0.08] bg-white/[0.03] pl-7 pr-3 text-[12px] text-white placeholder:text-white/25 outline-none transition-colors focus:border-white/[0.16] sm:w-[220px]"
+                className="h-8 w-full rounded-md border border-white/[0.08] bg-white/[0.03] pl-7 pr-3 text-[16px] sm:text-[12px] text-white placeholder:text-white/25 outline-hidden transition-colors focus:border-white/[0.16] sm:w-[220px]"
               />
             </div>
             <button
@@ -308,7 +308,7 @@ function PromptEditor({
         onChange={(e) => setName(e.target.value)}
         maxLength={NAME_MAX}
         placeholder="Prompt name, e.g. “Senior Go reviewer”"
-        className="mb-2 w-full rounded-md border border-white/[0.06] bg-white/[0.02] px-3 py-2 text-[13px] font-medium text-white placeholder:text-white/25 outline-none transition-colors focus:border-white/[0.16]"
+        className="mb-2 w-full rounded-md border border-white/[0.06] bg-white/[0.02] px-3 py-2 text-[16px] sm:text-[13px] font-medium text-white placeholder:text-white/25 outline-hidden transition-colors focus:border-white/[0.16]"
       />
       <textarea
         value={content}
@@ -323,7 +323,7 @@ function PromptEditor({
         rows={5}
         maxLength={CONTENT_MAX}
         placeholder="Write the instructions the assistant should follow, e.g. “You are a meticulous Go code reviewer. Focus on concurrency bugs and error handling. Reply in Bahasa Indonesia.”"
-        className="w-full resize-y rounded-md border border-white/[0.06] bg-white/[0.02] px-3 py-2 text-[13px] leading-relaxed text-white placeholder:text-white/25 outline-none transition-colors focus:border-white/[0.16]"
+        className="w-full resize-y rounded-md border border-white/[0.06] bg-white/[0.02] px-3 py-2 text-[16px] sm:text-[13px] leading-relaxed text-white placeholder:text-white/25 outline-hidden transition-colors focus:border-white/[0.16]"
       />
       <div className="mt-2 flex items-center justify-between gap-2">
         <span className="text-[11px] text-white/25">

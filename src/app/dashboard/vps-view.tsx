@@ -28,6 +28,7 @@ import {
 import type { FirewallRule, VpsInstance, VpsStatus } from "./data";
 import { vpsApi, type VpsInstance as ApiVpsInstance } from "@/lib/client/vps-api";
 import { normalizeStatus } from "@/lib/client/vps-mappers";
+import { ModalDialog } from "@/components/ui/ModalDialog";
 import { copyToClipboard } from "@/lib/utils";
 
 /* -------------------------------------------------------------------------- */
@@ -137,6 +138,15 @@ function VpsHeader({
       const startedAt = Date.now();
       const TIMEOUT_MS = 120_000;
       pollRef.current = setInterval(async () => {
+        if (Date.now() - startedAt > TIMEOUT_MS) {
+          stopPolling();
+          setPendingAction(null);
+          setActionError("Action timed out — refresh to see latest status.");
+          return;
+        }
+        // Nobody sees a hidden tab: skip the request, the next visible tick
+        // catches up within 2s.
+        if (document.hidden) return;
         const current = instanceRef.current;
         try {
           const data = await vpsApi.listInstances();
@@ -151,11 +161,6 @@ function VpsHeader({
           }
         } catch {
           // Network blip — keep polling until timeout.
-        }
-        if (Date.now() - startedAt > TIMEOUT_MS) {
-          stopPolling();
-          setPendingAction(null);
-          setActionError("Action timed out — refresh to see latest status.");
         }
       }, 2000);
     },
@@ -363,10 +368,13 @@ function ConfirmModal({
 }) {
   const verb = action === "stop" ? "stop" : "reboot";
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4">
-      <div className="w-full max-w-md rounded-xl border border-white/[0.1] bg-[#171717] p-6">
+    <ModalDialog
+      onClose={onCancel}
+      labelledBy="vps-confirm-title"
+      className="max-w-md rounded-xl border border-white/[0.1] bg-[#171717] p-6"
+    >
         <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-[15px] font-medium text-white">Confirm {verb}</h3>
+          <h1 id="vps-confirm-title" className="text-[15px] font-medium text-white">Confirm {verb}</h1>
           <button
             type="button"
             onClick={onCancel}
@@ -384,6 +392,7 @@ function ConfirmModal({
           <button
             type="button"
             onClick={onCancel}
+            data-autofocus
             className="flex-1 rounded-md border border-white/[0.08] py-2 text-[13px] text-white/55 hover:bg-white/[0.04] transition-colors"
           >
             Cancel
@@ -396,8 +405,7 @@ function ConfirmModal({
             Confirm {verb}
           </button>
         </div>
-      </div>
-    </div>
+    </ModalDialog>
   );
 }
 
@@ -735,6 +743,7 @@ function FirewallTab({ instance }: { instance: VpsInstance }) {
             <button
               type="button"
               onClick={cancelForm}
+              aria-label="Close"
               className="text-white/30 transition-colors hover:text-white/60"
             >
               <X className="h-4 w-4" />
@@ -804,7 +813,8 @@ function FirewallTab({ instance }: { instance: VpsInstance }) {
       {/* Rules table */}
       <div className="overflow-hidden rounded-lg border border-white/[0.08]">
         {loading ? (
-          <div className="flex flex-col items-center justify-center gap-3 py-14 text-center">
+          <div aria-busy="true" className="flex flex-col items-center justify-center gap-3 py-14 text-center">
+            <span className="sr-only">Loading firewall rules…</span>
             <div className="h-4 w-32 animate-pulse rounded bg-white/[0.06]" />
             <div className="h-4 w-48 animate-pulse rounded bg-white/[0.04]" />
           </div>
@@ -824,6 +834,7 @@ function FirewallTab({ instance }: { instance: VpsInstance }) {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] text-[13px]">
+              <caption className="sr-only">Firewall rules</caption>
               <thead>
                 <tr className="border-b border-white/[0.06] bg-[#171717]">
                   {["Protocol", "Port", "Source", "Action", "Description", ""].map((h, i) => (
@@ -1046,6 +1057,7 @@ function SshTab({ instance }: { instance: VpsInstance }) {
             <button
               type="button"
               onClick={closeImport}
+              aria-label="Close"
               className="text-white/30 transition-colors hover:text-white/60"
             >
               <X className="h-4 w-4" />
@@ -1066,7 +1078,7 @@ function SshTab({ instance }: { instance: VpsInstance }) {
               onChange={(e) => setPublicKey(e.target.value)}
               rows={3}
               placeholder="ssh-rsa AAAAB3... or ssh-ed25519 AAAAC3..."
-              className="w-full resize-none rounded-md border border-white/[0.08] bg-[#1c1c1c] px-3 py-2 font-mono text-[12px] text-white placeholder:text-white/20 focus:border-[#3ecf8e]/40 focus:outline-none"
+              className="w-full resize-none rounded-md border border-white/[0.08] bg-[#1c1c1c] px-3 py-2 font-mono text-[16px] sm:text-[12px] text-white placeholder:text-white/20 focus:border-[#3ecf8e]/40 focus:outline-hidden"
             />
           </FieldGroup>
 
@@ -1092,7 +1104,8 @@ function SshTab({ instance }: { instance: VpsInstance }) {
 
       {/* Keys list */}
       {loading ? (
-        <div className="flex flex-col gap-2">
+        <div aria-busy="true" className="flex flex-col gap-2">
+          <span className="sr-only">Loading SSH keys…</span>
           {[0, 1, 2].map((i) => (
             <div
               key={i}
@@ -1442,7 +1455,7 @@ function FormInput({
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
-      className="w-full rounded-md border border-white/[0.08] bg-[#1c1c1c] px-2.5 py-1.5 text-[13px] text-white placeholder:text-white/20 focus:border-[#3ecf8e]/40 focus:outline-none"
+      className="w-full rounded-md border border-white/[0.08] bg-[#1c1c1c] px-2.5 py-1.5 text-[16px] sm:text-[13px] text-white placeholder:text-white/20 focus:border-[#3ecf8e]/40 focus:outline-hidden"
     />
   );
 }
@@ -1460,7 +1473,7 @@ function FormSelect({
     <select
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="w-full rounded-md border border-white/[0.08] bg-[#1c1c1c] px-2.5 py-1.5 text-[13px] text-white focus:border-[#3ecf8e]/40 focus:outline-none"
+      className="w-full rounded-md border border-white/[0.08] bg-[#1c1c1c] px-2.5 py-1.5 text-[16px] sm:text-[13px] text-white focus:border-[#3ecf8e]/40 focus:outline-hidden"
     >
       {options.map((o) => (
         <option key={o} value={o}>

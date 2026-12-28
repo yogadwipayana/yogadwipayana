@@ -4,6 +4,7 @@ import Link from "next/link";
 import {
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -46,6 +47,7 @@ import hljs from "highlight.js/lib/common";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
+import { AnchoredPopover } from "@/components/ui/AnchoredPopover";
 import { MermaidDiagram } from "@/components/ui/MermaidDiagram";
 import { ProviderIcon } from "@/components/ui/ProviderIcons";
 import { GraphvizDiagram } from "@/components/ui/GraphvizDiagram";
@@ -60,7 +62,13 @@ import type {
 } from "./data";
 import { AI_MODELS, CHAT_MODES } from "./data";
 import { deriveConversationTitle } from "@/lib/chat-title";
-import { copyToClipboard, normalizeMarkdownLists, stripMarkdown } from "@/lib/utils";
+import {
+  autosizeTextarea,
+  copyToClipboard,
+  isImeComposing,
+  normalizeMarkdownLists,
+  stripMarkdown,
+} from "@/lib/utils";
 
 export { VpsView } from "./vps-view";
 
@@ -721,6 +729,8 @@ export function ChatView({
 
   // ⋯ more-menu dropdown
   const [moreOpen, setMoreOpen] = useState(false);
+  const moreMenuId = useId();
+  const shareMenuId = useId();
 
   // Inline header rename (triggered from ⋯ menu)
   const [headerRenaming, setHeaderRenaming] = useState(false);
@@ -823,7 +833,7 @@ export function ChatView({
         setPromptId(data.conversation.system_prompt_id ?? null);
         // Restore persisted images (oldest first so the tab matches conversation order)
         if (data.images && data.images.length > 0) {
-          setLoadedImages([...data.images].reverse());
+          setLoadedImages(data.images.toReversed());
         }
         setLoaded(true);
 
@@ -1679,6 +1689,9 @@ export function ChatView({
   );
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    // While an IME is composing, Enter/arrows/Escape drive the IME, not the
+    // slash menu or send.
+    if (isImeComposing(e)) return;
     if (slashOpen && filteredCommands.length > 0) {
       if (e.key === "ArrowDown") {
         e.preventDefault();
@@ -1699,8 +1712,7 @@ export function ChatView({
           setSlashOpen(false);
           const el = textareaRef.current;
           if (el) {
-            el.style.height = "auto";
-            el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
+            autosizeTextarea(el, 200);
             // Move cursor to end
             requestAnimationFrame(() => {
               el.setSelectionRange(newVal.length, newVal.length);
@@ -1735,8 +1747,7 @@ export function ChatView({
     checkSlash(val);
     const el = textareaRef.current;
     if (el) {
-      el.style.height = "auto";
-      el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
+      autosizeTextarea(el, 200);
     }
   };
 
@@ -1828,8 +1839,7 @@ export function ChatView({
         const el = textareaRef.current;
         if (el) {
           el.focus();
-          el.style.height = "auto";
-          el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
+          autosizeTextarea(el, 200);
           el.setSelectionRange(el.value.length, el.value.length);
         }
       });
@@ -1907,7 +1917,10 @@ export function ChatView({
   }, [messages]);
 
   // Header tab state: "answer" | "links" | "images"
-  const [tab, setTab] = useState<"answer" | "links" | "images">("answer");
+  const [tab, setTab] = useState<ConversationTabKey>("answer");
+  const tabIds = useId();
+  const tabId = (key: ConversationTabKey) => `${tabIds}-tab-${key}`;
+  const panelId = (key: ConversationTabKey) => `${tabIds}-panel-${key}`;
 
   // Auto-return to answer tab when streaming starts (new content incoming)
   useEffect(() => {
@@ -1983,23 +1996,38 @@ export function ChatView({
                 onChange={(e) => setHeaderRenameDraft(e.target.value)}
                 onBlur={commitHeaderRename}
                 onKeyDown={(e) => {
+                  if (isImeComposing(e)) return;
                   if (e.key === "Enter") { e.preventDefault(); commitHeaderRename(); }
                   if (e.key === "Escape") { e.preventDefault(); setHeaderRenaming(false); }
                 }}
                 maxLength={200}
-                className="w-full rounded border border-white/[0.12] bg-white/[0.04] px-2 py-1 text-center text-[16px] text-white/80 outline-none focus:border-[#3ecf8e]/40 sm:text-[13px]"
+                className="w-full rounded border border-white/[0.12] bg-white/[0.04] px-2 py-1 text-center text-[16px] text-white/80 outline-hidden focus:border-[#3ecf8e]/40 sm:text-[13px]"
               />
             </div>
           ) : (
             // Right padding reserves room for the absolutely-positioned actions.
-            <div className="flex h-[52px] min-w-0 flex-1 items-stretch pr-[88px] sm:pr-24">
+            <div
+              role="tablist"
+              aria-label="Conversation view"
+              onKeyDown={(e) => {
+                const next = nextTabKey(tab, e.key);
+                if (!next) return;
+                e.preventDefault();
+                // Selection follows focus: all three panels are instant.
+                setTab(next);
+                document.getElementById(tabId(next))?.focus();
+              }}
+              className="flex h-[52px] min-w-0 flex-1 items-stretch pr-[88px] sm:pr-24"
+            >
               <ConversationTab
+                id={tabId("answer")}
                 icon={Sparkles}
                 label="Answer"
                 active={tab === "answer"}
                 onClick={() => setTab("answer")}
               />
               <ConversationTab
+                id={tabId("links")}
                 icon={Globe}
                 label="Links"
                 count={allSources.length}
@@ -2007,6 +2035,7 @@ export function ChatView({
                 onClick={() => setTab("links")}
               />
               <ConversationTab
+                id={tabId("images")}
                 icon={ImagePlus}
                 label="Images"
                 count={allImages.length}
@@ -2023,7 +2052,7 @@ export function ChatView({
             {/* ⋯ more-options button */}
             <button
               type="button"
-              onClick={() => { setMoreOpen((v) => !v); setShareOpen(false); }}
+              popoverTarget={moreMenuId}
               aria-label="More options"
               className={`inline-flex h-9 w-9 items-center justify-center rounded-md transition-colors sm:h-8 sm:w-8 ${
                 moreOpen
@@ -2034,16 +2063,15 @@ export function ChatView({
               <MoreHorizontal className="h-4 w-4" aria-hidden />
             </button>
 
-            {/* ⋯ dropdown */}
-            {moreOpen && (
-              <>
-                <button
-                  type="button"
-                  className="fixed inset-0 z-10"
-                  aria-label="Close menu"
-                  onClick={() => setMoreOpen(false)}
-                />
-                <div className="absolute right-0 top-full z-20 mt-2 w-[calc(100vw-2rem)] max-w-[288px] overflow-hidden rounded-xl sm:right-16 sm:w-72 border border-white/[0.08] bg-[#1c1c1c] shadow-[0_16px_48px_rgba(0,0,0,0.65)] ring-1 ring-black/20">
+            {/* ⋯ dropdown (opening it closes the share panel: one auto popover at a time) */}
+            <AnchoredPopover
+              id={moreMenuId}
+              open={moreOpen}
+              onOpenChange={setMoreOpen}
+              placement={{ side: "bottom", align: "end" }}
+              smPlacement={{ side: "bottom", align: "end", endInset: 64 }}
+              className="w-[calc(100vw-2rem)] max-w-[288px] overflow-hidden rounded-xl border border-white/[0.08] bg-[#1c1c1c] shadow-[0_16px_48px_rgba(0,0,0,0.65)] ring-1 ring-black/20 sm:w-72"
+            >
                   {/* Thread info */}
                   <div className="border-b border-white/[0.06] px-4 py-3.5">
                     <p className="line-clamp-2 text-[14px] font-medium leading-snug text-white">
@@ -2095,14 +2123,12 @@ export function ChatView({
                       Delete
                     </button>
                   </div>
-                </div>
-              </>
-            )}
+            </AnchoredPopover>
 
             {/* Share button */}
             <button
               type="button"
-              onClick={() => { setShareOpen((v) => !v); setMoreOpen(false); }}
+              popoverTarget={shareMenuId}
               aria-label="Share"
               className={`inline-flex h-9 w-9 items-center justify-center gap-1.5 rounded-lg border text-[12px] font-medium transition-colors sm:h-8 sm:w-auto sm:px-3 ${
                 shareOpen
@@ -2115,15 +2141,14 @@ export function ChatView({
             </button>
 
             {/* Share dropdown */}
-            {shareOpen && (
-              <>
-                <button
-                  type="button"
-                  className="fixed inset-0 z-10"
-                  aria-label="Close share panel"
-                  onClick={() => setShareOpen(false)}
-                />
-                <div className="absolute right-0 top-full z-20 mt-2 w-[calc(100vw-2rem)] max-w-[280px] overflow-hidden rounded-xl border border-white/[0.08] bg-[#1c1c1c] shadow-[0_16px_48px_rgba(0,0,0,0.65)] ring-1 ring-black/20">
+            <AnchoredPopover
+              id={shareMenuId}
+              open={shareOpen}
+              onOpenChange={setShareOpen}
+              aria-label="Share conversation"
+              placement={{ side: "bottom", align: "end" }}
+              className="w-[calc(100vw-2rem)] max-w-[280px] overflow-hidden rounded-xl border border-white/[0.08] bg-[#1c1c1c] shadow-[0_16px_48px_rgba(0,0,0,0.65)] ring-1 ring-black/20"
+            >
                   <div className="border-b border-white/[0.06] px-4 py-3">
                     <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-white/35">
                       Share
@@ -2139,14 +2164,16 @@ export function ChatView({
                       </div>
                       <button
                         type="button"
+                        role="switch"
+                        aria-checked={shareConv.is_public}
                         onClick={handleToggleShare}
                         disabled={shareLoading}
-                        className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 transition-colors focus:outline-none disabled:opacity-50 ${
+                        className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 transition-colors focus:outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3ecf8e] disabled:opacity-50 ${
                           shareConv.is_public
                             ? "border-[#3ecf8e] bg-[#3ecf8e]"
                             : "border-white/20 bg-white/[0.06]"
                         }`}
-                        aria-label={shareConv.is_public ? "Unpublish" : "Publish"}
+                        aria-label="Public link"
                       >
                         <span
                           className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
@@ -2185,14 +2212,18 @@ export function ChatView({
                       </div>
                     ) : null}
                   </div>
-                </div>
-              </>
-            )}
+            </AnchoredPopover>
           </div>
       </header>
 
       {/* ── Answer tab: messages + terminals ── */}
-      <div className={tab !== "answer" ? "hidden" : "flex flex-1 flex-col overflow-hidden"}>
+      <div
+        role="tabpanel"
+        id={panelId("answer")}
+        aria-labelledby={tabId("answer")}
+        hidden={tab !== "answer"}
+        className="flex flex-1 flex-col overflow-hidden"
+      >
 
       {/* Messages */}
       <div ref={scrollRef} className="flex flex-1 flex-col overflow-y-auto px-4 sm:px-6 lg:px-8">
@@ -2223,6 +2254,9 @@ export function ChatView({
                 key={m.id}
                 message={m}
                 prevRole={i > 0 ? messages[i - 1].role : null}
+                // The thread opens scrolled to the bottom, so the newest
+                // messages are on screen and always render normally.
+                deferRender={i < messages.length - DEFER_RENDER_KEEP_LATEST}
                 streaming={
                   isStreaming &&
                   i === messages.length - 1 &&
@@ -2330,11 +2364,28 @@ export function ChatView({
       </div>
 
       {/* ── Links tab ── */}
-      {tab === "links" && <LinksTabView sources={allSources} />}
+      {tab === "links" && (
+        <div
+          role="tabpanel"
+          id={panelId("links")}
+          aria-labelledby={tabId("links")}
+          tabIndex={0}
+          className="flex min-h-0 flex-1 flex-col focus-visible:outline-hidden"
+        >
+          <LinksTabView sources={allSources} />
+        </div>
+      )}
 
       {/* ── Images tab ── */}
       {tab === "images" && (
-        <ImagesTabView images={allImages} onIterateImage={handleIterateImage} />
+        <div
+          role="tabpanel"
+          id={panelId("images")}
+          aria-labelledby={tabId("images")}
+          className="flex min-h-0 flex-1 flex-col"
+        >
+          <ImagesTabView images={allImages} onIterateImage={handleIterateImage} />
+        </div>
       )}
 
       {/* ── Input — always at the absolute bottom ── */}
@@ -2359,8 +2410,7 @@ export function ChatView({
                         requestAnimationFrame(() => {
                           const el = textareaRef.current;
                           if (el) {
-                            el.style.height = "auto";
-                            el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
+                            autosizeTextarea(el, 200);
                             el.setSelectionRange(newVal.length, newVal.length);
                             el.focus();
                           }
@@ -2397,7 +2447,7 @@ export function ChatView({
           />
 
           {/* Prompt box — `relative` anchors the full-width selector popups on mobile */}
-          <div className="relative rounded-2xl bg-[#141414]">
+          <div className="relative rounded-2xl bg-[#141414] transition-shadow focus-within:ring-1 focus-within:ring-[#3ecf8e]/40">
             {/* Text area */}
             <textarea
               ref={textareaRef}
@@ -2408,7 +2458,7 @@ export function ChatView({
               onPaste={handlePaste}
               disabled={isStreaming}
               placeholder={messages.length === 0 ? "Ask anything..." : "Ask a follow-up"}
-              className="block w-full resize-none bg-transparent px-4 pt-4 pb-2 text-[16px] leading-relaxed sm:text-[14px] text-white placeholder:text-white/30 focus:outline-none disabled:opacity-60"
+              className="block max-h-[200px] w-full resize-none field-sizing-content bg-transparent px-4 pt-4 pb-2 text-[16px] leading-relaxed sm:text-[14px] text-white placeholder:text-white/30 focus:outline-hidden disabled:opacity-60"
               style={{ minHeight: "52px", maxHeight: "200px" }}
             />
 
@@ -2530,13 +2580,40 @@ function formatRelative(iso: string): string {
 /*  Header tab button                                                          */
 /* -------------------------------------------------------------------------- */
 
+/** Newest messages that always render; older ones use content-visibility. */
+const DEFER_RENDER_KEEP_LATEST = 6;
+
+type ConversationTabKey = "answer" | "links" | "images";
+
+const CONVERSATION_TABS: readonly ConversationTabKey[] = ["answer", "links", "images"];
+
+/** Arrow/Home/End target for the conversation tablist, or null for other keys. */
+function nextTabKey(current: ConversationTabKey, key: string): ConversationTabKey | null {
+  const i = CONVERSATION_TABS.indexOf(current);
+  const last = CONVERSATION_TABS.length - 1;
+  switch (key) {
+    case "ArrowRight":
+      return CONVERSATION_TABS[i === last ? 0 : i + 1];
+    case "ArrowLeft":
+      return CONVERSATION_TABS[i === 0 ? last : i - 1];
+    case "Home":
+      return CONVERSATION_TABS[0];
+    case "End":
+      return CONVERSATION_TABS[last];
+    default:
+      return null;
+  }
+}
+
 function ConversationTab({
+  id,
   icon: Icon,
   label,
   count,
   active,
   onClick,
 }: {
+  id: string;
   icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
   label: string;
   count?: number;
@@ -2545,9 +2622,14 @@ function ConversationTab({
 }) {
   // On mobile only the active tab shows its label, so all three tabs fit
   // beside the header actions; every tab is labelled from `sm` up.
+  // Roving tabindex: Tab enters on the selected tab, arrows move between tabs.
   return (
     <button
       type="button"
+      role="tab"
+      id={id}
+      aria-selected={active}
+      tabIndex={active ? 0 : -1}
       onClick={onClick}
       aria-label={count ? `${label} (${count})` : label}
       title={label}
@@ -2568,7 +2650,7 @@ function ConversationTab({
       ) : null}
       {/* Active underline — sits flush against the header bottom border */}
       {active && (
-        <span className="absolute bottom-0 left-0 right-0 h-[1.5px] bg-white" />
+        <span aria-hidden className="absolute bottom-0 left-0 right-0 border-b-[1.5px] border-white" />
       )}
     </button>
   );
@@ -2883,8 +2965,7 @@ export function ChatLanding({
     requestAnimationFrame(() => {
       const el = textareaRef.current;
       if (el) {
-        el.style.height = "auto";
-        el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
+        autosizeTextarea(el, 200);
         el.setSelectionRange(newVal.length, newVal.length);
         el.focus();
       }
@@ -2898,6 +2979,9 @@ export function ChatLanding({
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    // While an IME is composing, Enter/arrows/Escape drive the IME, not the
+    // slash menu or send.
+    if (isImeComposing(e)) return;
     if (slashOpen && filteredCommands.length > 0) {
       if (e.key === "ArrowDown") {
         e.preventDefault();
@@ -2931,8 +3015,7 @@ export function ChatLanding({
   useEffect(() => {
     const el = textareaRef.current;
     if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
+    autosizeTextarea(el, 200);
   }, [text]);
 
   return (
@@ -3022,7 +3105,7 @@ export function ChatLanding({
             rows={1}
             placeholder={mode === "image" ? "Describe an image to generate…" : "Ask anything…"}
             autoFocus
-            className="block max-h-[200px] w-full resize-none bg-transparent px-4 pt-4 pb-2 text-[16px] leading-relaxed sm:text-[14px] text-white placeholder:text-white/30 focus:outline-none disabled:opacity-60"
+            className="block max-h-[200px] w-full resize-none field-sizing-content bg-transparent px-4 pt-4 pb-2 text-[16px] leading-relaxed sm:text-[14px] text-white placeholder:text-white/30 focus:outline-hidden disabled:opacity-60"
           />
 
           {/* Attachment previews */}
@@ -3224,6 +3307,7 @@ function ChatBubble({
   questionInteractive,
   onFollowUp,
   onSwitchBranch,
+  deferRender = false,
 }: {
   message: ChatMessage;
   prevRole: ChatMessage["role"] | null;
@@ -3237,9 +3321,16 @@ function ChatBubble({
   questionInteractive?: boolean;
   onFollowUp?: (text: string) => void;
   onSwitchBranch?: (siblingId: string) => void;
+  /** Skip layout/paint while offscreen (older messages in a long thread). */
+  deferRender?: boolean;
 }) {
   const isUser = message.role === "user";
   const isFirstInGroup = prevRole !== message.role;
+  // content-visibility also clips painting to the box, so -mx-1/px-1 leaves
+  // room for focus outlines and the table's negative margin on mobile.
+  const deferCls = deferRender
+    ? " -mx-1 px-1 [content-visibility:auto] [contain-intrinsic-size:auto_none_auto_120px]"
+    : "";
   const [copied, setCopied] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(message.content);
@@ -3287,8 +3378,7 @@ function ChatBubble({
     if (!el) return;
     el.focus();
     el.setSelectionRange(el.value.length, el.value.length);
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 240)}px`;
+    autosizeTextarea(el, 240);
   }, [editing]);
 
   const handleCopy = useCallback(async () => {
@@ -3359,7 +3449,7 @@ function ChatBubble({
     if (editing) {
       return (
         <div className={`flex justify-end ${isFirstInGroup ? "mt-5" : "mt-1"}`}>
-          <div className="w-full max-w-[80%] rounded-2xl rounded-br-md border border-[#3ecf8e]/25 bg-[#3ecf8e]/[0.06] p-2">
+          <div className="w-full max-w-[80%] rounded-2xl rounded-br-md border border-[#3ecf8e]/25 bg-[#3ecf8e]/[0.06] p-2 transition-colors focus-within:border-[#3ecf8e]/55">
             {editAttachments.length > 0 && (
               <div className="flex flex-wrap gap-2 px-1 pb-2">
                 {editAttachments.map((att) => (
@@ -3394,10 +3484,10 @@ function ChatBubble({
               onChange={(e) => {
                 setDraft(e.target.value);
                 const el = e.currentTarget;
-                el.style.height = "auto";
-                el.style.height = `${Math.min(el.scrollHeight, 240)}px`;
+                autosizeTextarea(el, 240);
               }}
               onKeyDown={(e) => {
+                if (isImeComposing(e)) return;
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();
                   commitEdit();
@@ -3408,7 +3498,7 @@ function ChatBubble({
               }}
               maxLength={20_000}
               rows={1}
-              className="block w-full resize-none rounded-lg bg-transparent px-2 py-1.5 text-[14px] leading-relaxed text-white placeholder:text-white/25 outline-none"
+              className="block max-h-[240px] w-full resize-none field-sizing-content rounded-lg bg-transparent px-2 py-1.5 text-[16px] sm:text-[14px] leading-relaxed text-white placeholder:text-white/25 outline-hidden"
               style={{ maxHeight: "240px" }}
             />
             <div className="mt-1 flex items-center justify-end gap-1.5">
@@ -3441,7 +3531,7 @@ function ChatBubble({
     const userParts = parseUserParts(message.content);
 
     return (
-      <div className={`group flex justify-end ${isFirstInGroup ? "mt-5" : "mt-1"}`}>
+      <div className={`group flex justify-end ${isFirstInGroup ? "mt-5" : "mt-1"}${deferCls}`}>
         <div className="flex max-w-[80%] flex-col items-end">
           <div className="rounded-2xl rounded-br-md border border-[#3ecf8e]/12 bg-[#3ecf8e]/[0.07] px-4 py-3 text-[14px] leading-relaxed text-white/90">
             {userParts.length === 0 && (
@@ -3506,7 +3596,7 @@ function ChatBubble({
   const showActions = !streaming && message.content.length > 0;
 
   return (
-    <div className={`group ${isFirstInGroup ? "mt-5" : "mt-1"}`}>
+    <div className={`group ${isFirstInGroup ? "mt-5" : "mt-1"}${deferCls}`}>
       <div className="text-[14px] leading-relaxed text-white/80">
         {/* Tool call cards — individual while streaming, collapsed summary when done */}
         {message.toolEvents && message.toolEvents.length > 0 && (
@@ -3572,7 +3662,8 @@ function ChatBubble({
             <button
               type="button"
               onClick={handleCopy}
-              title={copied ? "Copied!" : "Copy response"}
+              aria-label="Copy response"
+              title="Copy response"
               className="inline-flex h-7 w-7 items-center justify-center rounded-md text-white/30 transition-colors hover:bg-white/[0.05] hover:text-white/60"
             >
               {copied
@@ -3796,7 +3887,7 @@ function AskUserCard({
             placeholder={
               options.length > 0 ? "Or type your own answer…" : "Type your answer…"
             }
-            className="min-w-0 flex-1 rounded-md border border-white/[0.08] bg-[#0a0a0a] px-3 py-1.5 text-[12px] text-white/85 outline-none transition-colors placeholder:text-white/30 focus:border-[#3ecf8e]/40 disabled:opacity-50"
+            className="min-w-0 flex-1 rounded-md border border-white/[0.08] bg-[#0a0a0a] px-3 py-1.5 text-[16px] sm:text-[12px] text-white/85 outline-hidden transition-colors placeholder:text-white/30 focus:border-[#3ecf8e]/40 disabled:opacity-50"
           />
           <button
             type="submit"
@@ -4090,6 +4181,7 @@ function EditableTitle({
         onChange={(e) => setDraft(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => {
+          if (isImeComposing(e)) return;
           if (e.key === "Enter") {
             e.preventDefault();
             commit();
@@ -4099,7 +4191,7 @@ function EditableTitle({
           }
         }}
         maxLength={200}
-        className="min-w-0 flex-1 truncate rounded border border-white/[0.12] bg-white/[0.04] px-1.5 py-0.5 text-[15px] font-medium tracking-[-0.01em] text-white outline-none focus:border-[#3ecf8e]/40"
+        className="min-w-0 flex-1 truncate rounded border border-white/[0.12] bg-white/[0.04] px-1.5 py-0.5 text-[16px] sm:text-[15px] font-medium tracking-[-0.01em] text-white outline-hidden focus:border-[#3ecf8e]/40"
       />
     );
   }
@@ -4114,9 +4206,10 @@ function EditableTitle({
       title="Rename conversation"
       className="group/title inline-flex min-w-0 items-center gap-1.5 rounded text-left hover:bg-white/[0.03]"
     >
-      <h2 className="truncate text-[15px] font-medium tracking-[-0.01em] text-white">
+      <span className="truncate text-[15px] font-medium tracking-[-0.01em] text-white">
         {title}
-      </h2>
+      </span>
+      <span className="sr-only">(rename)</span>
       <Pencil
         className="h-3 w-3 shrink-0 text-white/20 opacity-0 transition-opacity group-hover/title:opacity-100"
         aria-hidden
@@ -4143,6 +4236,7 @@ function PromptSelector({
   loading?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const popoverId = useId();
   const selected = prompts.find((p) => p.id === selectedId) ?? null;
   const buttonLabel = selected ? selected.name : "No prompt";
 
@@ -4154,7 +4248,7 @@ function PromptSelector({
           so the toolbar fits narrow screens; the label returns from `sm` up. */}
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        popoverTarget={popoverId}
         title="System prompt"
         aria-label={`System prompt: ${buttonLabel}`}
         aria-expanded={open}
@@ -4170,15 +4264,16 @@ function PromptSelector({
         />
       </button>
 
-      {open && (
-        <>
-          <button
-            type="button"
-            className="fixed inset-0 z-10"
-            aria-label="Close prompt picker"
-            onClick={() => setOpen(false)}
-          />
-          <div className="absolute inset-x-0 bottom-full z-20 mb-2 overflow-hidden rounded-lg border border-white/[0.08] bg-[#1a1a1a] shadow-[0_12px_40px_rgba(0,0,0,0.55)] ring-1 ring-black/30 sm:inset-x-auto sm:left-0 sm:w-[280px]">
+      <AnchoredPopover
+        id={popoverId}
+        open={open}
+        onOpenChange={setOpen}
+        aria-label="System prompt"
+        // Full composer width on phones, beside the button from `sm` up.
+        placement={{ side: "top", align: "stretch" }}
+        smPlacement={{ side: "top", align: "start" }}
+        className="overflow-hidden rounded-lg border border-white/[0.08] bg-[#1a1a1a] shadow-[0_12px_40px_rgba(0,0,0,0.55)] ring-1 ring-black/30 sm:w-[280px]"
+      >
             <div className="flex items-center justify-between border-b border-white/[0.06] px-3 py-2">
               <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-white/40">
                 System prompt
@@ -4246,9 +4341,7 @@ function PromptSelector({
                 })
               )}
             </ul>
-          </div>
-        </>
-      )}
+      </AnchoredPopover>
     </div>
   );
 }
@@ -4266,6 +4359,7 @@ function ModelSelector({
   onSelect: (slug: string) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const popoverId = useId();
   const known = CHAT_MODELS.find((m) => m.slug === model);
   // When the conversation's model isn't in the catalogue (e.g. it was created
   // when the env-default pointed at a different slug), don't snap to the first
@@ -4278,7 +4372,7 @@ function ModelSelector({
     <div className="min-w-0 sm:relative">
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        popoverTarget={popoverId}
         className={`group flex h-9 min-w-0 max-w-full items-center gap-1.5 rounded-md border px-2.5 font-mono text-[11px] tracking-tight transition-colors sm:h-auto sm:px-2 sm:py-1 ${
           open
             ? "border-white/[0.14] bg-white/[0.05] text-white/80"
@@ -4306,18 +4400,17 @@ function ModelSelector({
         />
       </button>
 
-      {open && (
-        <>
-          {/* Backdrop */}
-          <button
-            type="button"
-            className="fixed inset-0 z-10"
-            aria-label="Close model picker"
-            onClick={() => setOpen(false)}
-          />
-
-          {/* Popup panel — opens upward */}
-          <div className="absolute inset-x-0 bottom-full z-20 mb-2 overflow-hidden rounded-xl sm:inset-x-auto sm:right-0 sm:w-[300px] border border-white/[0.08] bg-[#161616] shadow-[0_16px_48px_rgba(0,0,0,0.6)] ring-1 ring-black/40">
+      {/* Popup panel — opens upward */}
+      <AnchoredPopover
+        id={popoverId}
+        open={open}
+        onOpenChange={setOpen}
+        aria-label="Choose model"
+        // Full composer width on phones, beside the button from `sm` up.
+        placement={{ side: "top", align: "stretch" }}
+        smPlacement={{ side: "top", align: "end" }}
+        className="overflow-hidden rounded-xl sm:w-[300px] border border-white/[0.08] bg-[#161616] shadow-[0_16px_48px_rgba(0,0,0,0.6)] ring-1 ring-black/40"
+      >
             <div className="flex items-center justify-between border-b border-white/[0.06] px-3.5 py-2.5">
               <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-white/40">
                 Choose model
@@ -4404,9 +4497,7 @@ function ModelSelector({
                 </div>
               ))}
             </div>
-          </div>
-        </>
-      )}
+      </AnchoredPopover>
     </div>
   );
 }
@@ -4422,6 +4513,7 @@ function ModeSelector({
   onSelect: (slug: ChatMode) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const popoverId = useId();
   const current = CHAT_MODES.find((m) => m.slug === mode) ?? CHAT_MODES[0];
 
   // Positioned only from `sm` up (see PromptSelector).
@@ -4430,7 +4522,7 @@ function ModeSelector({
       {/* Icon-only on mobile (the icon already reflects the mode); label from `sm` up. */}
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        popoverTarget={popoverId}
         className={`group flex h-9 items-center gap-1.5 rounded-md border px-2.5 font-mono text-[11px] tracking-tight transition-colors sm:h-auto sm:px-2 sm:py-1 ${
           open
             ? "border-white/[0.14] bg-white/[0.05] text-white/80"
@@ -4453,16 +4545,16 @@ function ModeSelector({
         />
       </button>
 
-      {open && (
-        <>
-          <button
-            type="button"
-            className="fixed inset-0 z-10"
-            aria-label="Close mode picker"
-            onClick={() => setOpen(false)}
-          />
-
-          <div className="absolute inset-x-0 bottom-full z-20 mb-2 overflow-hidden rounded-lg border border-white/[0.08] bg-[#1a1a1a] shadow-[0_12px_40px_rgba(0,0,0,0.55)] ring-1 ring-black/30 backdrop-blur-sm sm:inset-x-auto sm:left-0 sm:w-[240px]">
+      <AnchoredPopover
+        id={popoverId}
+        open={open}
+        onOpenChange={setOpen}
+        aria-label="Mode"
+        // Full composer width on phones, beside the button from `sm` up.
+        placement={{ side: "top", align: "stretch" }}
+        smPlacement={{ side: "top", align: "start" }}
+        className="overflow-hidden rounded-lg border border-white/[0.08] bg-[#1a1a1a] shadow-[0_12px_40px_rgba(0,0,0,0.55)] ring-1 ring-black/30 backdrop-blur-sm sm:w-[240px]"
+      >
             <div className="flex items-center justify-between border-b border-white/[0.06] px-3 py-2">
               <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-white/40">
                 Mode
@@ -4519,9 +4611,7 @@ function ModeSelector({
                 );
               })}
             </ul>
-          </div>
-        </>
-      )}
+      </AnchoredPopover>
     </div>
   );
 }
@@ -4723,7 +4813,12 @@ function AssistantMarkdown({
             },
             table({ children }) {
               return (
-                <div className="-mx-1 my-3 overflow-x-auto rounded-md border border-white/[0.08] sm:mx-0">
+                <div
+                  tabIndex={0}
+                  role="region"
+                  aria-label="Table"
+                  className="-mx-1 my-3 overflow-x-auto rounded-md border border-white/[0.08] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#3ecf8e]/60 sm:mx-0"
+                >
                   <table className="w-full min-w-max border-collapse text-[12px] sm:text-[13px]">
                     {children}
                   </table>
@@ -4880,7 +4975,12 @@ function CodeBubble({
           )}
         </button>
       </div>
-      <pre className="overflow-x-auto p-3 font-mono text-[12.5px] leading-relaxed text-white/85">
+      <pre
+        tabIndex={0}
+        role="region"
+        aria-label={lang ? `${lang} code` : "Code"}
+        className="overflow-x-auto p-3 font-mono text-[12.5px] leading-relaxed text-white/85 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#3ecf8e]/60"
+      >
         <code
           className={`hljs${lang ? ` language-${lang}` : ""}`}
           dangerouslySetInnerHTML={{ __html: html }}

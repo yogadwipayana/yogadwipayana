@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 // useRef is used in CopyButton for the copy-reset timer
 import { Check, Copy, ExternalLink, ImagePlus, Loader2, RefreshCw } from "lucide-react";
 import type { GeneratedImageRow } from "@/lib/server/image-service";
+import { copyToClipboard } from "@/lib/utils";
 
 /* -------------------------------------------------------------------------- */
 /*  Constants                                                                  */
@@ -48,14 +49,10 @@ function CopyButton({ text, label }: { text: string; label: string }) {
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const handleCopy = useCallback(async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      if (timerRef.current) clearTimeout(timerRef.current);
-      timerRef.current = setTimeout(() => setCopied(false), 2000);
-    } catch {
-      /* clipboard unavailable */
-    }
+    if (!(await copyToClipboard(text))) return;
+    setCopied(true);
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => setCopied(false), 2000);
   }, [text]);
 
   useEffect(() => {
@@ -196,7 +193,7 @@ function GenerateCard({
             id="og-page-select"
             value={page}
             onChange={(e) => setPage(e.target.value)}
-            className="w-full rounded-md border border-white/[0.08] bg-[#0f0f0f] px-3 py-2 text-[13px] text-white outline-none transition-colors focus:border-white/[0.2]"
+            className="w-full rounded-md border border-white/[0.08] bg-[#0f0f0f] px-3 py-2 text-[16px] sm:text-[13px] text-white outline-hidden transition-colors focus:border-white/[0.2]"
           >
             {OG_PAGES.map((p) => (
               <option key={p} value={p}>
@@ -220,7 +217,7 @@ function GenerateCard({
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
           rows={4}
-          className="w-full resize-y rounded-md border border-white/[0.08] bg-[#0f0f0f] px-3 py-2 text-[13px] text-white placeholder:text-white/25 outline-none transition-colors focus:border-white/[0.2]"
+          className="w-full resize-y rounded-md border border-white/[0.08] bg-[#0f0f0f] px-3 py-2 text-[16px] sm:text-[13px] text-white placeholder:text-white/25 outline-hidden transition-colors focus:border-white/[0.2]"
           placeholder="Describe the image…"
         />
       </div>
@@ -240,7 +237,7 @@ function GenerateCard({
           value={refUrl}
           onChange={(e) => setRefUrl(e.target.value)}
           placeholder="https://…"
-          className="w-full rounded-md border border-white/[0.08] bg-[#0f0f0f] px-3 py-2 text-[13px] text-white placeholder:text-white/25 outline-none transition-colors focus:border-white/[0.2]"
+          className="w-full rounded-md border border-white/[0.08] bg-[#0f0f0f] px-3 py-2 text-[16px] sm:text-[13px] text-white placeholder:text-white/25 outline-hidden transition-colors focus:border-white/[0.2]"
         />
       </div>
 
@@ -347,9 +344,9 @@ export function OgAdminClient({
         <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#3ecf8e]">
           Admin
         </p>
-        <h1 className="mt-1 text-[22px] font-medium tracking-[-0.02em] text-white sm:text-[26px]">
+        <h2 className="mt-1 text-[22px] font-medium tracking-[-0.02em] text-white sm:text-[26px]">
           OG Image Generator
-        </h1>
+        </h2>
         <p className="mt-1.5 max-w-lg text-[13px] leading-[1.6] text-white/50">
           Generate avatar and Open Graph images on demand. Results are saved to{" "}
           <code className="font-mono text-white/70">/generated-images/</code> — copy the URL

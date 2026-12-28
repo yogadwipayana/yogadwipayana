@@ -67,10 +67,7 @@ export function startGeneration(
   const controller = new AbortController();
   const listeners = new Set<FrameListener>();
   let cleanupTimer: ReturnType<typeof setTimeout> | null = null;
-  let resolveDone!: () => void;
-  const whenDone = new Promise<void>((resolve) => {
-    resolveDone = resolve;
-  });
+  const { promise: whenDone, resolve: resolveDone } = Promise.withResolvers<void>();
 
   const gen: Generation = {
     conversationId,

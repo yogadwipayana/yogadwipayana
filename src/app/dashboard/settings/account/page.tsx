@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { Avatar } from "@/components/ui/Avatar";
+import { CopyValue } from "@/components/ui/CopyValue";
 import { getCurrentUser, readDisplayName } from "@/lib/server/current-user";
 import { AccountForm } from "./account-form";
 
@@ -47,8 +48,8 @@ export default async function AccountSettingsPage() {
             </div>
             <div className="flex items-center justify-between px-5 py-3">
               <dt className="text-white/45">User ID</dt>
-              <dd className="truncate font-mono text-white/55" title={user.id}>
-                {user.id.slice(0, 8)}…
+              <dd className="min-w-0 max-w-[60%]">
+                <CopyValue value={user.id} />
               </dd>
             </div>
             <div className="flex items-center justify-between px-5 py-3">

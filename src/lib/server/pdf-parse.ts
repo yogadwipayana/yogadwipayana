@@ -31,6 +31,7 @@ export async function extractPdfTextFromBuffer(
   } catch (err) {
     throw new Error(
       `pdf-parse failed: ${err instanceof Error ? err.message : String(err)}`,
+      { cause: err },
     );
   }
 }
@@ -66,6 +67,7 @@ export async function extractPdfText(
   } catch (err) {
     throw new Error(
       `Failed to fetch PDF: ${err instanceof Error ? err.message : String(err)}`,
+      { cause: err },
     );
   }
 

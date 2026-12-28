@@ -78,7 +78,7 @@ function FormInput({
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
       disabled={disabled}
-      className="w-full rounded-md border border-white/[0.08] bg-[#1c1c1c] px-2.5 py-1.5 text-[13px] text-white placeholder:text-white/20 focus:border-[#3ecf8e]/40 focus:outline-none disabled:opacity-50"
+      className="w-full rounded-md border border-white/[0.08] bg-[#1c1c1c] px-2.5 py-1.5 text-[16px] sm:text-[13px] text-white placeholder:text-white/20 focus:border-[#3ecf8e]/40 focus:outline-hidden disabled:opacity-50"
     />
   );
 }
@@ -297,7 +297,7 @@ export function SshTerminalView({ instances }: { instances: InstanceOption[] }) 
           <ArrowLeft className="h-4 w-4" />
         </Link>
         <TerminalSquare className="h-4 w-4 text-white/40" aria-hidden />
-        <h1 className="text-[14px] font-medium text-white">SSH Terminal</h1>
+        <h2 className="text-[14px] font-medium text-white">SSH Terminal</h2>
       </header>
 
       <main className="mx-auto w-full max-w-5xl space-y-5 px-4 py-8 sm:px-6 lg:max-w-6xl lg:px-8 xl:max-w-[1600px] 2xl:max-w-[1920px]">
@@ -326,7 +326,7 @@ export function SshTerminalView({ instances }: { instances: InstanceOption[] }) 
                   value={instanceId}
                   onChange={(e) => handleInstanceChange(e.target.value)}
                   disabled={isLocked}
-                  className="w-full rounded-md border border-white/[0.08] bg-[#1c1c1c] px-2.5 py-1.5 text-[13px] text-white focus:border-[#3ecf8e]/40 focus:outline-none disabled:opacity-50"
+                  className="w-full rounded-md border border-white/[0.08] bg-[#1c1c1c] px-2.5 py-1.5 text-[16px] sm:text-[13px] text-white focus:border-[#3ecf8e]/40 focus:outline-hidden disabled:opacity-50"
                 >
                   {instances.length > 0 && (
                     <optgroup label="Lighthouse Instances">
@@ -411,7 +411,7 @@ export function SshTerminalView({ instances }: { instances: InstanceOption[] }) 
                   onChange={(e) => { markEdited(); setPassword(e.target.value.replace(/\s/g, "")); }}
                   disabled={isLocked}
                   placeholder={passwordPlaceholder}
-                  className="w-full rounded-md border border-white/[0.08] bg-[#1c1c1c] px-3 py-2 font-mono text-[12px] text-white placeholder:text-white/20 focus:border-[#3ecf8e]/40 focus:outline-none disabled:opacity-50"
+                  className="w-full rounded-md border border-white/[0.08] bg-[#1c1c1c] px-3 py-2 font-mono text-[16px] sm:text-[12px] text-white placeholder:text-white/20 focus:border-[#3ecf8e]/40 focus:outline-hidden disabled:opacity-50"
                 />
               </FieldGroup>
             ) : (
@@ -423,7 +423,7 @@ export function SshTerminalView({ instances }: { instances: InstanceOption[] }) 
                     rows={5}
                     disabled={isLocked}
                     placeholder={privateKeyPlaceholder}
-                    className="w-full resize-none rounded-md border border-white/[0.08] bg-[#1c1c1c] px-3 py-2 font-mono text-[12px] text-white placeholder:text-white/20 focus:border-[#3ecf8e]/40 focus:outline-none disabled:opacity-50"
+                    className="w-full resize-none rounded-md border border-white/[0.08] bg-[#1c1c1c] px-3 py-2 font-mono text-[16px] sm:text-[12px] text-white placeholder:text-white/20 focus:border-[#3ecf8e]/40 focus:outline-hidden disabled:opacity-50"
                   />
                 </FieldGroup>
                 <FieldGroup label="Passphrase (optional)">

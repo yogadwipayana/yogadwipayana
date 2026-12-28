@@ -100,6 +100,7 @@ export async function extractDocumentText(
   } catch (err) {
     throw new Error(
       `Document parse failed: ${err instanceof Error ? err.message : String(err)}`,
+      { cause: err },
     );
   }
 }

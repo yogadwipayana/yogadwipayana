@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { Check, Eye, EyeOff } from "lucide-react";
 
 import { changePassword, type SettingsActionResult } from "../actions";
@@ -16,7 +16,14 @@ export function ChangePasswordForm() {
 
   const meetsLength = password.length >= 8;
   const matches = password.length > 0 && password === confirm;
-  const canSubmit = meetsLength && matches && !isPending;
+  const mismatch = confirm.length > 0 && password !== confirm;
+  const confirmRef = useRef<HTMLInputElement>(null);
+
+  // Native validation handles required/minLength; the match rule is set as a
+  // custom validity so submit is blocked with a message on the field.
+  useEffect(() => {
+    confirmRef.current?.setCustomValidity(mismatch ? "Passwords don't match." : "");
+  }, [mismatch]);
 
   return (
     <form
@@ -53,10 +60,12 @@ export function ChangePasswordForm() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="new-password"
+                required
+                aria-describedby="change-password-rules"
                 minLength={8}
                 maxLength={72}
                 placeholder="At least 8 characters"
-                className="w-full rounded-md border border-white/[0.08] bg-[#1c1c1c] px-3 py-2 pr-10 text-[13px] text-white placeholder:text-white/20 focus:border-[#3ecf8e]/40 focus:outline-none"
+                className="w-full rounded-md border border-white/[0.08] bg-[#1c1c1c] px-3 py-2 pr-10 text-[16px] sm:text-[13px] text-white placeholder:text-white/20 focus:border-[#3ecf8e]/40 focus:outline-hidden user-invalid:border-red-400/60"
               />
               <button
                 type="button"
@@ -81,20 +90,23 @@ export function ChangePasswordForm() {
               Confirm new password
             </label>
             <input
+              ref={confirmRef}
               id="confirm"
               name="confirm"
               type={show ? "text" : "password"}
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}
               autoComplete="new-password"
+              required
+              aria-describedby="change-password-rules"
               minLength={8}
               maxLength={72}
               placeholder="Re-enter password"
-              className="w-full rounded-md border border-white/[0.08] bg-[#1c1c1c] px-3 py-2 text-[13px] text-white placeholder:text-white/20 focus:border-[#3ecf8e]/40 focus:outline-none"
+              className="w-full rounded-md border border-white/[0.08] bg-[#1c1c1c] px-3 py-2 text-[16px] sm:text-[13px] text-white placeholder:text-white/20 focus:border-[#3ecf8e]/40 focus:outline-hidden user-invalid:border-red-400/60"
             />
           </div>
 
-          <ul className="space-y-1 text-[11px]">
+          <ul id="change-password-rules" className="space-y-1 text-[11px]">
             <li
               className={
                 meetsLength ? "text-[#3ecf8e]" : "text-white/35"
@@ -108,20 +120,23 @@ export function ChangePasswordForm() {
           </ul>
         </div>
 
-        {state && !state.ok ? (
-          <p className="text-[12px] text-red-400">{state.error}</p>
-        ) : null}
-        {state?.ok ? (
-          <p className="inline-flex items-center gap-1.5 text-[12px] text-[#3ecf8e]">
-            <Check className="h-3 w-3" aria-hidden />
-            {state.message ?? "Password updated."}
-          </p>
-        ) : null}
+        {/* Always mounted, so the result is announced when it appears. */}
+        <div role="status">
+          {state && !state.ok ? (
+            <p className="text-[12px] text-red-400">{state.error}</p>
+          ) : null}
+          {state?.ok ? (
+            <p className="inline-flex items-center gap-1.5 text-[12px] text-[#3ecf8e]">
+              <Check className="h-3 w-3" aria-hidden />
+              {state.message ?? "Password updated."}
+            </p>
+          ) : null}
+        </div>
       </div>
       <div className="flex items-center justify-end border-t border-white/[0.05] bg-white/[0.02] px-5 py-3">
         <button
           type="submit"
-          disabled={!canSubmit}
+          disabled={isPending}
           className="inline-flex h-8 items-center rounded-md bg-[#3ecf8e] px-4 text-[12px] font-medium text-[#171717] transition-colors hover:bg-[#24b47e] disabled:cursor-not-allowed disabled:bg-white/[0.08] disabled:text-white/30"
         >
           {isPending ? "Updating…" : "Update password"}

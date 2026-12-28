@@ -1,49 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ExternalLink, Ticket, X } from "lucide-react";
+import { ExternalLink, Ticket } from "lucide-react";
 
+import { ModalDialog, ModalTitleBar, SHEET_PANEL_CLASS } from "@/components/ui/ModalDialog";
 import { AI_VOUCHER_URL } from "@/lib/store-links";
 
-/* -------------------------------------------------------------------------- */
-/*  Shared modal pieces                                                        */
-/* -------------------------------------------------------------------------- */
-
-function Overlay({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
-  return (
-    <>
-      <div className="fixed inset-0 z-40 bg-black/70 backdrop-blur-[2px]" onClick={onClose} />
-      <div className="fixed inset-0 z-50 flex items-end justify-center px-4 pb-4 pt-16 sm:items-center sm:p-6" onClick={onClose}>
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="redeem-voucher-title"
-          className="relative w-full max-w-[480px] max-h-[calc(100vh-5rem)] overflow-y-auto rounded-xl border border-white/[0.1] bg-[#171717] p-6 shadow-[0_24px_64px_rgba(0,0,0,0.5)] sm:max-h-[calc(100vh-3rem)]"
-          onClick={(e) => e.stopPropagation()}
-        >
-          {children}
-        </div>
-      </div>
-    </>
-  );
-}
-
-function ModalHeader({ title, onClose }: { title: string; onClose: () => void }) {
-  return (
-    <div className="flex items-center justify-between">
-      <h3 id="redeem-voucher-title" className="text-[17px] font-medium text-white">{title}</h3>
-      <button
-        type="button"
-        onClick={onClose}
-        aria-label="Close"
-        className="text-white/30 hover:text-white/60 transition-colors"
-      >
-        <X className="h-4 w-4" />
-      </button>
-    </div>
-  );
-}
+const TITLE_ID = "redeem-voucher-title";
 
 /* -------------------------------------------------------------------------- */
 /*  AddFundsModal                                                              */
@@ -71,15 +35,6 @@ export default function AddFundsModal({
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError]     = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") close();
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open]);
 
   function close() {
     setOpen(false);
@@ -133,9 +88,14 @@ export default function AddFundsModal({
       </button>
 
       {open && (
-        <Overlay onClose={close}>
+        <ModalDialog
+          onClose={close}
+          labelledBy={TITLE_ID}
+          dismissible={!loading}
+          className={SHEET_PANEL_CLASS}
+        >
           <div className="space-y-5">
-            <ModalHeader title="Redeem voucher" onClose={close} />
+            <ModalTitleBar id={TITLE_ID} title="Redeem voucher" onClose={close} />
 
             {success ? (
               <div className="space-y-4">
@@ -165,6 +125,7 @@ export default function AddFundsModal({
                     <Ticket className="h-4 w-4 shrink-0 text-white/30" />
                     <input
                       id="voucher-code"
+                      data-autofocus
                       type="text"
                       value={code}
                       onChange={(e) => {
@@ -175,7 +136,7 @@ export default function AddFundsModal({
                       placeholder="XXXX-XXXX-XXXX"
                       autoComplete="off"
                       spellCheck={false}
-                      className="w-full bg-transparent px-3 py-2.5 font-mono text-[14px] tracking-wide text-white placeholder:font-sans placeholder:tracking-normal placeholder:text-white/20 focus:outline-none disabled:opacity-50"
+                      className="w-full bg-transparent px-3 py-2.5 font-mono text-[16px] sm:text-[14px] tracking-wide text-white placeholder:font-sans placeholder:tracking-normal placeholder:text-white/20 focus:outline-hidden disabled:opacity-50"
                     />
                   </div>
                   <a
@@ -204,7 +165,7 @@ export default function AddFundsModal({
               </form>
             )}
           </div>
-        </Overlay>
+        </ModalDialog>
       )}
     </>
   );

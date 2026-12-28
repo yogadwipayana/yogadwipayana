@@ -49,20 +49,14 @@ async function voucherClaimRequest(
   code: string,
   email: string,
 ): Promise<{ ok: boolean; status: number; body: unknown }> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
-  try {
-    const res = await fetch(aiUrl("/admin/voucher/claim"), {
-      method,
-      headers: aiHeaders(),
-      signal: controller.signal,
-      body: JSON.stringify({ code, email }),
-    });
-    const body = await res.json().catch(() => null);
-    return { ok: res.ok, status: res.status, body };
-  } finally {
-    clearTimeout(timeout);
-  }
+  const res = await fetch(aiUrl("/admin/voucher/claim"), {
+    method,
+    headers: aiHeaders(),
+    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+    body: JSON.stringify({ code, email }),
+  });
+  const body = await res.json().catch(() => null);
+  return { ok: res.ok, status: res.status, body };
 }
 
 /**
@@ -151,24 +145,18 @@ export async function ensureAiOwner(email: string): Promise<void> {
     .catch(() => null);
   if (existing) return;
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
-  try {
-    const res = await fetch(aiUrl("/admin/users"), {
-      method: "POST",
-      headers: aiHeaders(),
-      signal: controller.signal,
-      body: JSON.stringify({
-        email,
-        budgetUsd: DEFAULT_OWNER_BUDGET_USD,
-        isActive: true,
-      }),
-    });
-    if (!res.ok) {
-      const detail = await res.text().catch(() => "");
-      throw new Error(`AI owner create failed: ${res.status} ${detail}`);
-    }
-  } finally {
-    clearTimeout(timeout);
+  const res = await fetch(aiUrl("/admin/users"), {
+    method: "POST",
+    headers: aiHeaders(),
+    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+    body: JSON.stringify({
+      email,
+      budgetUsd: DEFAULT_OWNER_BUDGET_USD,
+      isActive: true,
+    }),
+  });
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    throw new Error(`AI owner create failed: ${res.status} ${detail}`);
   }
 }

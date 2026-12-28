@@ -630,7 +630,7 @@ export async function deleteLastAssistantMessage(
   // Find the latest assistant message on the ACTIVE path (not globally latest,
   // which could live on a different branch).
   const path = await getMessages(supabase, conversationId, userId);
-  const lastAssistant = [...path].reverse().find((m) => m.role === "assistant");
+  const lastAssistant = path.findLast((m) => m.role === "assistant");
   if (!lastAssistant) return false;
 
   // Branch point is the assistant message's parent (typically the user turn).

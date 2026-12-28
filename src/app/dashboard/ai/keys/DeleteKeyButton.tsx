@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useEffectEvent, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Trash2, X } from "lucide-react";
+
+import { ModalDialog, SHEET_PANEL_CLASS } from "@/components/ui/ModalDialog";
 
 /* -------------------------------------------------------------------------- */
 /*  Props                                                                       */
@@ -23,24 +25,13 @@ export default function DeleteKeyButton({ keyId, keyName }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  /* ── Body scroll lock + Esc ── */
-  const onEscape = useEffectEvent(() => handleClose());
-  useEffect(() => {
-    if (!open) return;
-    const original = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onEscape();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = original;
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
-
   function handleClose() {
     if (loading) return;
+    syncClosed();
+  }
+
+  // The dialog already closed itself (Esc, back gesture, outside click).
+  function syncClosed() {
     setOpen(false);
     setError(null);
   }
@@ -99,29 +90,15 @@ export default function DeleteKeyButton({ keyId, keyName }: Props) {
 
       {/* Modal */}
       {open && (
-        <>
-          {/* Backdrop */}
-          <div
-            className="fixed inset-0 z-40 bg-black/70 backdrop-blur-[2px]"
-            onClick={handleClose}
-          />
-
-          {/* Positioning wrapper */}
-          <div
-            className="fixed inset-0 z-50 flex items-end justify-center px-4 pb-4 pt-16 sm:items-center sm:p-6"
-            onClick={handleClose}
-          >
-            {/* Card */}
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-label="Delete API key"
-              className="relative w-full max-w-[420px] rounded-xl border border-white/[0.1] bg-[#171717] p-6 shadow-[0_24px_64px_rgba(0,0,0,0.5)]"
-              onClick={(e) => e.stopPropagation()}
-            >
+        <ModalDialog
+          onClose={syncClosed}
+          labelledBy={`delete-key-title-${keyId}`}
+          dismissible={!loading}
+          className={`${SHEET_PANEL_CLASS} max-w-[420px]`}
+        >
               {/* Header */}
               <div className="flex items-center justify-between">
-                <h3 className="text-[17px] font-medium text-white">Delete Key</h3>
+                <h1 id={`delete-key-title-${keyId}`} className="text-[17px] font-medium text-white">Delete Key</h1>
                 <button
                   type="button"
                   onClick={handleClose}
@@ -142,7 +119,7 @@ export default function DeleteKeyButton({ keyId, keyName }: Props) {
 
               {/* Inline error */}
               {error && (
-                <p className="mt-3 text-[12px] text-red-400">{error}</p>
+                <p role="alert" className="mt-3 text-[12px] text-red-400">{error}</p>
               )}
 
               {/* Footer */}
@@ -151,6 +128,8 @@ export default function DeleteKeyButton({ keyId, keyName }: Props) {
                   type="button"
                   onClick={handleClose}
                   disabled={loading}
+                  // Destructive confirmation: start on the safe action.
+                  data-autofocus
                   className="inline-flex h-9 items-center rounded-md border border-white/[0.08] px-4 text-[13px] text-white/50 hover:bg-white/[0.04] transition-colors disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Cancel
@@ -164,9 +143,7 @@ export default function DeleteKeyButton({ keyId, keyName }: Props) {
                   {loading ? "Deleting..." : "Delete key"}
                 </button>
               </div>
-            </div>
-          </div>
-        </>
+        </ModalDialog>
       )}
     </>
   );

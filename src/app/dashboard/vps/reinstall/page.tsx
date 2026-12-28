@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 
+import { ModalDialog } from "@/components/ui/ModalDialog";
 import { vpsApi } from "@/lib/client/vps-api";
 import type { VpsInstance } from "@/lib/client/vps-api";
 import { validateVpsPassword } from "@/lib/client/vps-password";
@@ -581,7 +582,7 @@ function ReinstallContent() {
             <ArrowLeft className="h-4 w-4" />
           </Link>
           <RotateCw className="h-4 w-4 text-white/40" aria-hidden />
-          <h1 className="text-[14px] font-medium text-white">Reinstall VPS</h1>
+          <h2 className="text-[14px] font-medium text-white">Reinstall VPS</h2>
           <span className="rounded-md border border-red-500/20 bg-red-500/[0.08] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-red-400">
             High Risk
           </span>
@@ -614,7 +615,7 @@ function ReinstallContent() {
           <ArrowLeft className="h-4 w-4" />
         </Link>
         <RotateCw className="h-4 w-4 text-white/40" aria-hidden />
-        <h1 className="text-[14px] font-medium text-white">Reinstall VPS</h1>
+        <h2 className="text-[14px] font-medium text-white">Reinstall VPS</h2>
         <span className="rounded-md border border-red-500/20 bg-red-500/[0.08] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-red-400">
           High Risk
         </span>
@@ -678,7 +679,7 @@ function ReinstallContent() {
                   key={fam.key}
                   type="button"
                   onClick={() => selectFamily(fam.key)}
-                  className={`flex flex-col items-center gap-2 rounded-md border p-3 text-center transition-all ${
+                  className={`flex flex-col items-center gap-2 rounded-md border p-3 text-center transition ${
                     active
                       ? "border-[#3ecf8e]/30 bg-[#3ecf8e]/[0.06] shadow-[0_0_0_1px_#3ecf8e30]"
                       : "border-white/[0.06] bg-white/[0.02] hover:border-white/[0.12]"
@@ -762,7 +763,7 @@ function ReinstallContent() {
                       onChange={(e) => setPassword(e.target.value)}
                       onFocus={() => setShowRules(true)}
                       placeholder="Enter password"
-                      className="w-full rounded-md border border-white/[0.08] bg-[#171717] px-3 py-2 pr-10 text-[13px] text-white placeholder:text-white/20 focus:border-[#3ecf8e]/40 focus:outline-none"
+                      className="w-full rounded-md border border-white/[0.08] bg-[#171717] px-3 py-2 pr-10 text-[16px] sm:text-[13px] text-white placeholder:text-white/20 focus:border-[#3ecf8e]/40 focus:outline-hidden"
                     />
                     <button type="button" onClick={() => setShowPw((v) => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-white/35 hover:text-white/60">
                       {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -777,7 +778,7 @@ function ReinstallContent() {
                       value={confirmPw}
                       onChange={(e) => setConfirmPw(e.target.value)}
                       placeholder="Repeat password"
-                      className={`w-full rounded-md border bg-[#171717] px-3 py-2 pr-10 text-[13px] text-white placeholder:text-white/20 focus:outline-none ${
+                      className={`w-full rounded-md border bg-[#171717] px-3 py-2 pr-10 text-[16px] sm:text-[13px] text-white placeholder:text-white/20 focus:outline-hidden ${
                         confirmPw && password !== confirmPw
                           ? "border-red-500/50"
                           : "border-white/[0.08] focus:border-[#3ecf8e]/40"
@@ -819,7 +820,7 @@ function ReinstallContent() {
                 onChange={(e) => setSshKey(e.target.value)}
                 rows={4}
                 placeholder="ssh-rsa AAAAB3... or ssh-ed25519 AAAAC3..."
-                className="w-full resize-none rounded-md border border-white/[0.08] bg-[#1c1c1c] px-3 py-2 font-mono text-[12px] text-white placeholder:text-white/20 focus:border-[#3ecf8e]/40 focus:outline-none"
+                className="w-full resize-none rounded-md border border-white/[0.08] bg-[#1c1c1c] px-3 py-2 font-mono text-[16px] sm:text-[12px] text-white placeholder:text-white/20 focus:border-[#3ecf8e]/40 focus:outline-hidden"
               />
             </div>
           )}
@@ -879,7 +880,7 @@ function ReinstallContent() {
                   autoComplete="off"
                   spellCheck={false}
                   placeholder={confirmExpected || "Loading instance…"}
-                  className={`w-full rounded-md border bg-[#1c1c1c] px-3 py-2 pr-9 font-mono text-[13px] text-white placeholder:text-white/20 focus:outline-none disabled:opacity-50 ${
+                  className={`w-full rounded-md border bg-[#1c1c1c] px-3 py-2 pr-9 font-mono text-[16px] sm:text-[13px] text-white placeholder:text-white/20 focus:outline-hidden disabled:opacity-50 ${
                     confirmMatched
                       ? "border-[#3ecf8e]/40 focus:border-[#3ecf8e]/60"
                       : confirmText.length > 0
@@ -938,11 +939,15 @@ function ReinstallContent() {
 
       {/* Confirm modal */}
       {confirmOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4">
-          <div className="w-full max-w-md rounded-xl border border-white/[0.1] bg-[#171717] p-6">
+        <ModalDialog
+          onClose={() => setConfirmOpen(false)}
+          labelledBy="reinstall-confirm-title"
+          dismissible={!loading}
+          className="max-w-md rounded-xl border border-white/[0.1] bg-[#171717] p-6"
+        >
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-[15px] font-medium text-white">Confirm reinstall</h3>
-              <button type="button" onClick={() => setConfirmOpen(false)} className="text-white/35 hover:text-white/60">
+              <h1 id="reinstall-confirm-title" className="text-[15px] font-medium text-white">Confirm reinstall</h1>
+              <button type="button" onClick={() => setConfirmOpen(false)} aria-label="Close" className="text-white/35 hover:text-white/60">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -961,6 +966,7 @@ function ReinstallContent() {
               <button
                 type="button"
                 onClick={() => setConfirmOpen(false)}
+                data-autofocus
                 className="flex-1 rounded-md border border-white/[0.08] py-2 text-[13px] text-white/55 hover:bg-white/[0.04] transition-colors"
               >
                 Cancel
@@ -974,8 +980,7 @@ function ReinstallContent() {
                 {loading ? "Submitting…" : "Confirm reinstall"}
               </button>
             </div>
-          </div>
-        </div>
+        </ModalDialog>
       )}
     </div>
   );

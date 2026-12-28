@@ -1,8 +1,12 @@
 "use client";
 
-import { useEffect, useEffectEvent, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Pencil, X } from "lucide-react";
+
+import { ModalDialog, SHEET_PANEL_CLASS } from "@/components/ui/ModalDialog";
+
+import { isImeComposing } from "@/lib/utils";
 
 /* -------------------------------------------------------------------------- */
 /*  Props                                                                       */
@@ -26,22 +30,6 @@ export default function EditKeyModal({ keyId, initialName, initialIsActive }: Pr
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  /* ── Body scroll lock + Esc ── */
-  const onEscape = useEffectEvent(() => handleClose());
-  useEffect(() => {
-    if (!open) return;
-    const original = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onEscape();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = original;
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
-
   function handleOpen() {
     setName(initialName);
     setIsActive(initialIsActive);
@@ -52,6 +40,12 @@ export default function EditKeyModal({ keyId, initialName, initialIsActive }: Pr
 
   function handleClose() {
     if (loading) return;
+    syncClosed();
+  }
+
+  // The dialog already closed itself (Esc, back gesture, outside click), so
+  // mirror that in state even mid-save; the request finishes in the background.
+  function syncClosed() {
     setOpen(false);
     setError(null);
   }
@@ -127,29 +121,15 @@ export default function EditKeyModal({ keyId, initialName, initialIsActive }: Pr
 
       {/* Modal */}
       {open && (
-        <>
-          {/* Backdrop */}
-          <div
-            className="fixed inset-0 z-40 bg-black/70 backdrop-blur-[2px]"
-            onClick={handleClose}
-          />
-
-          {/* Positioning wrapper */}
-          <div
-            className="fixed inset-0 z-50 flex items-end justify-center px-4 pb-4 pt-16 sm:items-center sm:p-6"
-            onClick={handleClose}
-          >
-            {/* Card */}
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-label="Edit API key"
-              className="relative w-full max-w-[480px] rounded-xl border border-white/[0.1] bg-[#171717] p-6 shadow-[0_24px_64px_rgba(0,0,0,0.5)]"
-              onClick={(e) => e.stopPropagation()}
-            >
+        <ModalDialog
+          onClose={syncClosed}
+          labelledBy={`edit-key-title-${keyId}`}
+          dismissible={!loading}
+          className={SHEET_PANEL_CLASS}
+        >
               {/* Header */}
               <div className="flex items-center justify-between">
-                <h3 className="text-[17px] font-medium text-white">Edit Key</h3>
+                <h1 id={`edit-key-title-${keyId}`} className="text-[17px] font-medium text-white">Edit Key</h1>
                 <button
                   type="button"
                   onClick={handleClose}
@@ -173,8 +153,8 @@ export default function EditKeyModal({ keyId, initialName, initialIsActive }: Pr
                   </label>
                   <input
                     id="edit-key-name"
+                    data-autofocus
                     type="text"
-                    autoFocus
                     maxLength={48}
                     value={name}
                     onChange={(e) => {
@@ -182,10 +162,10 @@ export default function EditKeyModal({ keyId, initialName, initialIsActive }: Pr
                       setError(null);
                     }}
                     onKeyDown={(e) => {
-                      if (e.key === "Enter" && canSave) handleSave();
+                      if (e.key === "Enter" && canSave && !isImeComposing(e)) handleSave();
                     }}
                     placeholder="e.g. My app key"
-                    className="w-full rounded-md border border-white/[0.08] bg-[#1c1c1c] px-3 py-2.5 text-[13px] text-white placeholder:text-white/20 focus:border-[#3ecf8e]/40 focus:outline-none transition-colors"
+                    className="w-full rounded-md border border-white/[0.08] bg-[#1c1c1c] px-3 py-2.5 text-[16px] sm:text-[13px] text-white placeholder:text-white/20 focus:border-[#3ecf8e]/40 focus:outline-hidden transition-colors"
                   />
                 </div>
 
@@ -199,14 +179,16 @@ export default function EditKeyModal({ keyId, initialName, initialIsActive }: Pr
                   </div>
                   <button
                     type="button"
+                    role="switch"
+                    aria-checked={isActive}
                     onClick={() => setIsActive((v) => !v)}
                     disabled={loading}
-                    className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 transition-colors focus:outline-none disabled:opacity-50 ${
+                    className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 transition-colors focus:outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3ecf8e] disabled:opacity-50 ${
                       isActive
                         ? "border-[#3ecf8e] bg-[#3ecf8e]"
                         : "border-white/20 bg-white/[0.06]"
                     }`}
-                    aria-label={isActive ? "Deactivate key" : "Activate key"}
+                    aria-label="Key active"
                   >
                     <span
                       className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
@@ -219,7 +201,7 @@ export default function EditKeyModal({ keyId, initialName, initialIsActive }: Pr
 
               {/* Inline error */}
               {error && (
-                <p className="mt-3 text-[12px] text-red-400">{error}</p>
+                <p role="alert" className="mt-3 text-[12px] text-red-400">{error}</p>
               )}
 
               {/* Footer */}
@@ -241,9 +223,7 @@ export default function EditKeyModal({ keyId, initialName, initialIsActive }: Pr
                   {loading ? "Saving..." : "Save changes"}
                 </button>
               </div>
-            </div>
-          </div>
-        </>
+        </ModalDialog>
       )}
     </>
   );

@@ -1,11 +1,42 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+import { buildCsp, createNonce, CSP_HEADER, CSP_REPORT_GROUP, CSP_REPORT_PATH } from "@/lib/csp";
+import { safeRedirectPath } from "@/lib/safe-redirect";
+
 const PROTECTED_PREFIXES = ["/dashboard"];
 const AUTH_ONLY_PREFIXES = ["/sign-in", "/sign-up", "/forgot-password"];
 
+/**
+ * Pages get a per-request CSP nonce. API routes and router prefetches skip it,
+ * as the Next.js CSP guide recommends: they render no document.
+ */
+function wantsCsp(request: NextRequest): boolean {
+  return (
+    !request.nextUrl.pathname.startsWith("/api/") &&
+    !request.headers.has("next-router-prefetch") &&
+    request.headers.get("purpose") !== "prefetch"
+  );
+}
+
 export async function proxy(request: NextRequest) {
-  let response = NextResponse.next({ request });
+  const nonce = wantsCsp(request) ? createNonce() : null;
+  const csp = nonce
+    ? buildCsp(nonce, { dev: process.env.NODE_ENV === "development" })
+    : null;
+
+  // Next.js reads the nonce from the CSP *request* header and stamps it on
+  // its own scripts; the layout reads `x-nonce` for third-party ones. Built
+  // fresh each time so cookies refreshed by Supabase below are forwarded too.
+  const forward = () => {
+    if (!nonce || !csp) return NextResponse.next({ request });
+    const headers = new Headers(request.headers);
+    headers.set(CSP_HEADER, csp);
+    headers.set("x-nonce", nonce);
+    return NextResponse.next({ request: { headers } });
+  };
+
+  let response = forward();
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -19,7 +50,7 @@ export async function proxy(request: NextRequest) {
           cookiesToSet.forEach(({ name, value }) =>
             request.cookies.set(name, value),
           );
-          response = NextResponse.next({ request });
+          response = forward();
           cookiesToSet.forEach(({ name, value, options }) =>
             response.cookies.set(name, value, options),
           );
@@ -41,13 +72,7 @@ export async function proxy(request: NextRequest) {
   if (!user && isProtected) {
     const url = request.nextUrl.clone();
     url.pathname = "/sign-in";
-    const safePathname =
-      pathname.startsWith("/") &&
-      !pathname.startsWith("//") &&
-      !pathname.startsWith("/\\")
-        ? pathname
-        : "/dashboard";
-    url.searchParams.set("next", safePathname);
+    url.searchParams.set("next", safeRedirectPath(pathname));
     return NextResponse.redirect(url);
   }
 
@@ -58,6 +83,10 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  if (csp) {
+    response.headers.set(CSP_HEADER, csp);
+    response.headers.set("Reporting-Endpoints", `${CSP_REPORT_GROUP}="${CSP_REPORT_PATH}"`);
+  }
   return response;
 }
 

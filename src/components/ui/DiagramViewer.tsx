@@ -17,6 +17,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import DOMPurify from "dompurify";
+import { announce } from "@/lib/client/announce";
 import { copyToClipboard } from "@/lib/utils";
 
 const MIN_SCALE = 0.25;
@@ -230,6 +231,7 @@ export function DiagramViewer({
         await navigator.clipboard.write([
           new ClipboardItem({ "image/png": blob }),
         ]);
+        announce("Diagram image copied to clipboard");
       } else {
         // Clipboard image write unsupported — fall back to a download.
         const url = URL.createObjectURL(blob);

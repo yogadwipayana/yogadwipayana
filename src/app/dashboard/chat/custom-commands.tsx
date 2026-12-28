@@ -195,7 +195,7 @@ export function CustomCommandsView() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Filter commands…"
-                className="h-8 w-full rounded-md border border-white/[0.08] bg-white/[0.03] pl-7 pr-3 text-[12px] text-white placeholder:text-white/25 outline-none transition-colors focus:border-white/[0.16] sm:w-[220px]"
+                className="h-8 w-full rounded-md border border-white/[0.08] bg-white/[0.03] pl-7 pr-3 text-[16px] sm:text-[12px] text-white placeholder:text-white/25 outline-hidden transition-colors focus:border-white/[0.16] sm:w-[220px]"
               />
             </div>
             <button
@@ -331,14 +331,14 @@ function CommandEditor({
           onChange={(e) => setTrigger(e.target.value.toLowerCase())}
           maxLength={TRIGGER_MAX}
           placeholder="trigger"
-          className="w-[140px] rounded-md border border-white/[0.06] bg-white/[0.02] px-3 py-2 text-[13px] font-medium text-white placeholder:text-white/25 outline-none transition-colors focus:border-white/[0.16]"
+          className="w-[140px] rounded-md border border-white/[0.06] bg-white/[0.02] px-3 py-2 text-[16px] sm:text-[13px] font-medium text-white placeholder:text-white/25 outline-hidden transition-colors focus:border-white/[0.16]"
         />
         <input
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           maxLength={DESCRIPTION_MAX}
           placeholder="Short description (shown in the menu)"
-          className="min-w-0 flex-1 rounded-md border border-white/[0.06] bg-white/[0.02] px-3 py-2 text-[13px] text-white placeholder:text-white/25 outline-none transition-colors focus:border-white/[0.16]"
+          className="min-w-0 flex-1 rounded-md border border-white/[0.06] bg-white/[0.02] px-3 py-2 text-[16px] sm:text-[13px] text-white placeholder:text-white/25 outline-hidden transition-colors focus:border-white/[0.16]"
         />
       </div>
       <textarea
@@ -354,7 +354,7 @@ function CommandEditor({
         rows={5}
         maxLength={CONTENT_MAX}
         placeholder="Instructions to apply when this command is used, e.g. “Rewrite the user’s text to be more concise and professional, preserving meaning.”"
-        className="w-full resize-y rounded-md border border-white/[0.06] bg-white/[0.02] px-3 py-2 text-[13px] leading-relaxed text-white placeholder:text-white/25 outline-none transition-colors focus:border-white/[0.16]"
+        className="w-full resize-y rounded-md border border-white/[0.06] bg-white/[0.02] px-3 py-2 text-[16px] sm:text-[13px] leading-relaxed text-white placeholder:text-white/25 outline-hidden transition-colors focus:border-white/[0.16]"
       />
       <div className="mt-2 flex items-center justify-between gap-2">
         <span className="text-[11px] text-white/25">

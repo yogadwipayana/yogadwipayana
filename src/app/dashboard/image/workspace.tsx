@@ -22,6 +22,7 @@ import {
   type AspectRatioPreset,
 } from "@/lib/aspect-ratio";
 import type { GeneratedImageRow } from "@/lib/server/image-service";
+import { autosizeTextarea, isImeComposing } from "@/lib/utils";
 
 export type Quality = "auto" | "hd";
 
@@ -170,8 +171,7 @@ export function ImageWorkspace({
   useEffect(() => {
     const el = textareaRef.current;
     if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 240)}px`;
+    autosizeTextarea(el, 240);
   }, [prompt]);
 
   // Tick elapsed seconds while this item is pending
@@ -560,7 +560,7 @@ export function ImageWorkspace({
                   onKeyDown={handleKeyDown}
                   placeholder="Describe the image…"
                   rows={3}
-                  className="w-full resize-none overflow-y-auto rounded-lg border border-white/[0.07] bg-white/[0.03] px-3 py-2.5 text-[13px] leading-relaxed text-white placeholder:text-white/20 outline-none transition-colors focus:border-white/[0.16] focus:bg-white/[0.05]"
+                  className="max-h-[240px] min-h-[calc(3lh+1.25rem+2px)] w-full resize-none field-sizing-content overflow-y-auto rounded-lg border border-white/[0.07] bg-white/[0.03] px-3 py-2.5 text-[16px] sm:text-[13px] leading-relaxed text-white placeholder:text-white/20 outline-hidden transition-colors focus:border-white/[0.16] focus:bg-white/[0.05]"
                   style={{ minHeight: "80px", maxHeight: "240px" }}
                 />
                 {/* Negative prompt toggle + Enhance */}
@@ -607,7 +607,7 @@ export function ImageWorkspace({
                     onChange={(e) => setNegativePrompt(e.target.value)}
                     placeholder="Things to avoid…"
                     rows={2}
-                    className="mt-1.5 w-full resize-none rounded-lg border border-white/[0.07] bg-white/[0.02] px-3 py-2 text-[12px] leading-relaxed text-white/70 placeholder:text-white/20 outline-none transition-colors focus:border-white/[0.14]"
+                    className="mt-1.5 w-full resize-none rounded-lg border border-white/[0.07] bg-white/[0.02] px-3 py-2 text-[16px] sm:text-[12px] leading-relaxed text-white/70 placeholder:text-white/20 outline-hidden transition-colors focus:border-white/[0.14]"
                   />
                 )}
               </div>
@@ -652,6 +652,7 @@ export function ImageWorkspace({
                         key={opt.preset}
                         type="button"
                         onClick={() => setAspect(opt.preset)}
+                        aria-pressed={active}
                         title={opt.description}
                         className={`group flex flex-1 flex-col items-center gap-1.5 rounded-lg border py-2 transition-colors ${
                           active
@@ -759,9 +760,9 @@ export function ImageWorkspace({
                           type="url"
                           value={addUrlInput}
                           onChange={(e) => setAddUrlInput(e.target.value)}
-                          onKeyDown={(e) => { if (e.key === "Enter") handleAddUrlCommit(); }}
+                          onKeyDown={(e) => { if (e.key === "Enter" && !isImeComposing(e)) handleAddUrlCommit(); }}
                           placeholder="https://…"
-                          className="min-w-0 flex-1 rounded-lg border border-white/[0.07] bg-white/[0.02] px-3 py-1.5 text-[12px] text-white placeholder:text-white/20 outline-none transition-colors focus:border-white/[0.14]"
+                          className="min-w-0 flex-1 rounded-lg border border-white/[0.07] bg-white/[0.02] px-3 py-1.5 text-[16px] sm:text-[12px] text-white placeholder:text-white/20 outline-hidden transition-colors focus:border-white/[0.14]"
                         />
                         <button
                           type="button"
@@ -782,13 +783,15 @@ export function ImageWorkspace({
             {/* ── Generate — pinned bottom ── */}
             <div className="shrink-0 border-t border-white/[0.06] px-4 pb-4 pt-3">
               {isPending ? (
-                <div
-                  className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-white/[0.1] bg-white/[0.03] text-[13px] font-medium text-white/50"
-                  title="Generation runs in the background — you can leave this page"
-                >
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
-                  Generating in background…
-                </div>
+                <>
+                  <div className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-white/[0.1] bg-white/[0.03] text-[13px] font-medium text-white/50">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+                    Generating in background…
+                  </div>
+                  <p className="mt-1.5 text-center text-[11px] text-white/35">
+                    You can leave this page. It keeps running.
+                  </p>
+                </>
               ) : (
                 <button
                   type="button"

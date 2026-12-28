@@ -149,7 +149,7 @@ function ResetContent() {
           <ArrowLeft className="h-4 w-4" />
         </Link>
         <Lock className="h-4 w-4 text-white/40" aria-hidden />
-        <h1 className="text-[14px] font-medium text-white">Server Access</h1>
+        <h2 className="text-[14px] font-medium text-white">Server Access</h2>
       </header>
 
       <div className="mx-auto max-w-3xl px-6 py-8">
@@ -160,7 +160,7 @@ function ResetContent() {
               key={t}
               type="button"
               onClick={() => setTab(t)}
-              className={`flex-1 rounded-md py-2.5 text-[13px] font-medium transition-all ${
+              className={`flex-1 rounded-md py-2.5 text-[13px] font-medium transition ${
                 tab === t
                   ? "bg-[#171717] text-white shadow-sm"
                   : "text-white/45 hover:text-white/70"
@@ -205,7 +205,7 @@ function ResetContent() {
                       value={username}
                       onChange={(e) => setUsername(e.target.value)}
                       placeholder="ubuntu"
-                      className="w-full rounded-md border border-white/[0.08] bg-[#1c1c1c] px-3 py-2 text-[13px] text-white placeholder:text-white/20 focus:border-[#3ecf8e]/40 focus:outline-none"
+                      className="w-full rounded-md border border-white/[0.08] bg-[#1c1c1c] px-3 py-2 text-[16px] sm:text-[13px] text-white placeholder:text-white/20 focus:border-[#3ecf8e]/40 focus:outline-hidden"
                     />
                     <p className="mt-1.5 text-[11px] text-white/30">
                       Default depends on the OS — Ubuntu: <span className="font-mono">ubuntu</span>, Debian:{" "}
@@ -234,7 +234,7 @@ function ResetContent() {
                         onFocus={() => setShowRules(true)}
                         required
                         placeholder="Min. 8 characters"
-                        className="w-full rounded-md border border-white/[0.08] bg-[#1c1c1c] px-3 py-2 pr-10 text-[13px] text-white placeholder:text-white/20 focus:border-[#3ecf8e]/40 focus:outline-none"
+                        className="w-full rounded-md border border-white/[0.08] bg-[#1c1c1c] px-3 py-2 pr-10 text-[16px] sm:text-[13px] text-white placeholder:text-white/20 focus:border-[#3ecf8e]/40 focus:outline-hidden"
                       />
                       <button
                         type="button"
@@ -270,7 +270,7 @@ function ResetContent() {
                         onChange={(e) => { setConfirmPw(e.target.value); setPwMatchError(false); }}
                         required
                         placeholder="Repeat password"
-                        className={`w-full rounded-md border px-3 py-2 pr-10 text-[13px] text-white placeholder:text-white/20 bg-[#1c1c1c] focus:outline-none ${
+                        className={`w-full rounded-md border px-3 py-2 pr-10 text-[16px] sm:text-[13px] text-white placeholder:text-white/20 bg-[#1c1c1c] focus:outline-hidden ${
                           pwMatchError
                             ? "border-red-500/50 focus:border-red-500/70"
                             : "border-white/[0.08] focus:border-[#3ecf8e]/40"
@@ -346,7 +346,7 @@ function ResetContent() {
                       value={keyName}
                       onChange={(e) => { setKeyName(e.target.value); setSshError(null); }}
                       placeholder="e.g. macbook-personal"
-                      className="w-full rounded-md border border-white/[0.08] bg-[#1c1c1c] px-3 py-2 text-[13px] text-white placeholder:text-white/20 focus:border-[#3ecf8e]/40 focus:outline-none"
+                      className="w-full rounded-md border border-white/[0.08] bg-[#1c1c1c] px-3 py-2 text-[16px] sm:text-[13px] text-white placeholder:text-white/20 focus:border-[#3ecf8e]/40 focus:outline-hidden"
                     />
                   </Field>
 
@@ -356,7 +356,7 @@ function ResetContent() {
                       onChange={(e) => { setPublicKey(e.target.value); setSshError(null); }}
                       rows={4}
                       placeholder="ssh-rsa AAAAB3... or ssh-ed25519 AAAAC3..."
-                      className="w-full resize-none rounded-md border border-white/[0.08] bg-[#1c1c1c] px-3 py-2 font-mono text-[12px] text-white placeholder:text-white/20 focus:border-[#3ecf8e]/40 focus:outline-none"
+                      className="w-full resize-none rounded-md border border-white/[0.08] bg-[#1c1c1c] px-3 py-2 font-mono text-[16px] sm:text-[12px] text-white placeholder:text-white/20 focus:border-[#3ecf8e]/40 focus:outline-hidden"
                     />
                   </Field>
 

@@ -3,8 +3,8 @@ import createMDX from "@next/mdx";
 
 const withMDX = createMDX({});
 
-// Baseline hardening headers applied to every response. Tweak the CSP if
-// you add new third-party origins (analytics, image CDNs, etc.).
+// Baseline hardening headers applied to every response. The CSP needs a
+// per-request nonce, so it is set in src/proxy.ts (policy: src/lib/csp.ts).
 const securityHeaders = [
   {
     key: "Strict-Transport-Security",

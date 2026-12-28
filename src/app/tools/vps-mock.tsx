@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+
+import { PlayWhenVisible } from "./play-when-visible";
 import { Terminal } from "lucide-react";
 
 const CMD = "ssh root@hkg-worker";
@@ -24,6 +26,14 @@ const STATIC_INSTANCES = [
  * opacity) behind an invisible copy so the card height never shifts.
  */
 export function VpsMockLive() {
+  return (
+    <PlayWhenVisible>
+      {(active) => <VpsMockTimeline active={active} />}
+    </PlayWhenVisible>
+  );
+}
+
+function VpsMockTimeline({ active }: { active: boolean }) {
   const [cycle, setCycle] = useState(0);
   const [phase, setPhase] = useState<Phase>("idle");
   const [chars, setChars] = useState(0);
@@ -35,13 +45,15 @@ export function VpsMockLive() {
       setReduced(true);
       return;
     }
+    // Offscreen: start no new cycle (PlayWhenVisible replays on return).
+    if (!active) return;
     const timers = [
       window.setTimeout(() => setPhase("starting"), 600),
       window.setTimeout(() => setPhase("running"), 2800),
       window.setTimeout(() => setPhase("typing"), 3300),
     ];
     return () => timers.forEach(clearTimeout);
-  }, [cycle]);
+  }, [cycle, active]);
 
   // Type the SSH command one character at a time.
   useEffect(() => {

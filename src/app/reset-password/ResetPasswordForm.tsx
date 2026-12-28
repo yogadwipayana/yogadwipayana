@@ -18,7 +18,7 @@ export function ResetPasswordForm() {
 
   const meetsLength = password.length >= MIN_PASSWORD_LENGTH;
   const matches = confirm.length > 0 && password === confirm;
-  const canSubmit = meetsLength && matches && !pending;
+  const mismatch = confirm.length > 0 && password !== confirm;
 
   const error = state && !state.ok ? state.error : null;
 
@@ -31,7 +31,7 @@ export function ResetPasswordForm() {
   );
 
   return (
-    <form action={formAction} noValidate>
+    <form action={formAction}>
       <div className="flex flex-col gap-4">
         <PasswordField
           name="password"
@@ -41,6 +41,7 @@ export function ResetPasswordForm() {
           required
           minLength={MIN_PASSWORD_LENGTH}
           invalid={!!error}
+          describedBy="reset-password-rules"
           value={password}
           onChange={setPassword}
         />
@@ -52,11 +53,13 @@ export function ResetPasswordForm() {
           autoComplete="new-password"
           required
           invalid={!!error}
+          customValidity={mismatch ? "Passwords don't match." : undefined}
+          describedBy="reset-password-rules"
           value={confirm}
           onChange={setConfirm}
         />
 
-        <ul className="flex flex-col gap-1 text-[11px]">
+        <ul id="reset-password-rules" className="flex flex-col gap-1 text-[11px]">
           {requirements.map((req) => (
             <li
               key={req.label}
@@ -75,7 +78,7 @@ export function ResetPasswordForm() {
           type="submit"
           size="lg"
           className="w-full"
-          disabled={!canSubmit}
+          disabled={pending}
         >
           {pending ? (
             <>

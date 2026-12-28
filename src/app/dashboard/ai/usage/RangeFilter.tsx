@@ -130,7 +130,7 @@ export default function RangeFilter() {
                   value={from}
                   max={to || undefined}
                   onChange={(e) => setFrom(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-white/[0.08] bg-[#171717] px-2 py-1.5 text-[12px] text-white/80 outline-none focus:border-white/20 [color-scheme:dark]"
+                  className="mt-1 w-full rounded-md border border-white/[0.08] bg-[#171717] px-2 py-1.5 text-[16px] sm:text-[12px] text-white/80 outline-hidden focus:border-white/20 [color-scheme:dark]"
                 />
               </label>
               <label className="block">
@@ -140,7 +140,7 @@ export default function RangeFilter() {
                   value={to}
                   min={from || undefined}
                   onChange={(e) => setTo(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-white/[0.08] bg-[#171717] px-2 py-1.5 text-[12px] text-white/80 outline-none focus:border-white/20 [color-scheme:dark]"
+                  className="mt-1 w-full rounded-md border border-white/[0.08] bg-[#171717] px-2 py-1.5 text-[16px] sm:text-[12px] text-white/80 outline-hidden focus:border-white/20 [color-scheme:dark]"
                 />
               </label>
               <button

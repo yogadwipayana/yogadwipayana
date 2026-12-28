@@ -186,6 +186,7 @@ export const AI_MODELS: AiModel[] = [
   { slug: "claude-opus-5",    name: "Claude Opus 5",    provider: "Anthropic", providerCode: "AN", contextWindow: "1,000,000", inputPrice: "$2.50",  outputPrice: "$12.50", modelId: "claude-opus-5", promo: { percent: 50, regularInput: "$5.00", regularOutput: "$25.00" } },
   { slug: "kimi-k3",          name: "Kimi K3",          provider: "Moonshot AI", providerCode: "MS", contextWindow: "1,000,000", inputPrice: "$2.50",  outputPrice: "$14.00", modelId: "kimi-k3" },
   { slug: "kimi-k3.1-pro",    name: "Kimi K3.1 Pro",    provider: "Moonshot AI", providerCode: "MS", contextWindow: "1,000,000", inputPrice: "$2.00",  outputPrice: "$10.00", modelId: "kimi-k3.1-pro" },
+  { slug: "kimi-k3.2-flash",  name: "Kimi K3.2 Flash",  provider: "Moonshot AI", providerCode: "MS", contextWindow: "1,000,000", inputPrice: "$0.30",  outputPrice: "$1.20",  modelId: "kimi-k3.2-flash" },
   { slug: "glm-5.3",          name: "GLM 5.3",          provider: "Z.ai",      providerCode: "ZA", contextWindow: "1,000,000", inputPrice: "$1.50",  outputPrice: "$4.00",  modelId: "glm-5.3" },
   { slug: "glm-5.4",          name: "GLM 5.4",          provider: "Z.ai",      providerCode: "ZA", contextWindow: "1,000,000", inputPrice: "$1.20",  outputPrice: "$4.00",  modelId: "glm-5.4" },
   { slug: "deepseek-v4-pro",  name: "DeepSeek V4 Pro",  provider: "DeepSeek",  providerCode: "DS", contextWindow: "1,000,000", inputPrice: "$0.435", outputPrice: "$0.87",  modelId: "deepseek-v4-pro" },

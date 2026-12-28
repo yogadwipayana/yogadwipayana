@@ -221,6 +221,14 @@ const MODELS: Omit<PricingModel, "available">[] = [
     output: 10,
   },
   {
+    name: "Kimi K3.2 Flash",
+    id: "kimi-k3.2-flash",
+    provider: "Moonshot AI",
+    context: 1_000_000,
+    input: 0.3,
+    output: 1.2,
+  },
+  {
     name: "GLM 5.3",
     id: "glm-5.3",
     provider: "Z.ai",

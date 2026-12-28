@@ -252,6 +252,12 @@ const MODELS = [
     io: "$2.00 / $10.00",
   },
   {
+    name: "Kimi K3.2 Flash",
+    provider: "Moonshot AI",
+    context: "1,000,000",
+    io: "$0.30 / $1.20",
+  },
+  {
     name: "GPT 6 Sol",
     provider: "OpenAI",
     context: "1,050,000",

@@ -143,7 +143,7 @@ const MARQUEE_MODELS = [
   { name: "MiniMax M3", provider: "MiniMax" },
   { name: "MiMo V2.6 Pro", provider: "Xiaomi" },
   { name: "MiniMax M3.1 Flash", provider: "MiniMax" },
-  { name: "DeepSeek V4.1 Flash", provider: "DeepSeek" },
+  { name: "DeepSeek V4.1 Flash 1214", provider: "DeepSeek" },
   { name: "GPT 6 Luna", provider: "OpenAI" },
 ] as const;
 
@@ -175,7 +175,7 @@ const ROUTER_MODELS = [
   { name: "GPT 5.6 Luna", provider: "OpenAI", io: "$1 / $6" },
   { name: "GPT 6.1 Terra", provider: "OpenAI", io: "$1 / $5" },
   { name: "MiMo V2.6 Pro", provider: "Xiaomi", io: "$0.435 / $0.87" },
-  { name: "DeepSeek V4.1 Flash", provider: "DeepSeek", io: "$0.15 / $0.60" },
+  { name: "DeepSeek V4.1 Flash 1214", provider: "DeepSeek", io: "$0.15 / $0.60" },
   { name: "GPT 6 Luna", provider: "OpenAI", io: "$0.10 / $0.50" },
   { name: "MiniMax M3.1 Flash", provider: "MiniMax", io: "$0.09 / $0.50" },
 ] as const;

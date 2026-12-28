@@ -245,8 +245,8 @@ const MODELS: Omit<PricingModel, "available">[] = [
     output: 0.87,
   },
   {
-    name: "DeepSeek V4.1 Flash",
-    id: "deepseek-v4.1-flash",
+    name: "DeepSeek V4.1 Flash 1214",
+    id: "deepseek-v4.1-flash-1214",
     provider: "DeepSeek",
     context: 1_000_000,
     input: 0.15,

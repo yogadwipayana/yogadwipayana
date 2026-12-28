@@ -300,7 +300,7 @@ const MODELS = [
     io: "$0.435 / $0.87",
   },
   {
-    name: "DeepSeek V4.1 Flash",
+    name: "DeepSeek V4.1 Flash 1214",
     provider: "DeepSeek",
     context: "1,000,000",
     io: "$0.15 / $0.60",

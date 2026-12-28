@@ -189,7 +189,7 @@ export const AI_MODELS: AiModel[] = [
   { slug: "glm-5.3",          name: "GLM 5.3",          provider: "Z.ai",      providerCode: "ZA", contextWindow: "1,000,000", inputPrice: "$1.50",  outputPrice: "$4.00",  modelId: "glm-5.3" },
   { slug: "glm-5.4",          name: "GLM 5.4",          provider: "Z.ai",      providerCode: "ZA", contextWindow: "1,000,000", inputPrice: "$1.20",  outputPrice: "$4.00",  modelId: "glm-5.4" },
   { slug: "deepseek-v4-pro",  name: "DeepSeek V4 Pro",  provider: "DeepSeek",  providerCode: "DS", contextWindow: "1,000,000", inputPrice: "$0.435", outputPrice: "$0.87",  modelId: "deepseek-v4-pro" },
-  { slug: "deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash", provider: "DeepSeek", providerCode: "DS", contextWindow: "1,000,000", inputPrice: "$0.15", outputPrice: "$0.60",  modelId: "deepseek-v4.1-flash" },
+  { slug: "deepseek-v4.1-flash-1214", name: "DeepSeek V4.1 Flash 1214", provider: "DeepSeek", providerCode: "DS", contextWindow: "1,000,000", inputPrice: "$0.15", outputPrice: "$0.60",  modelId: "deepseek-v4.1-flash-1214" },
   { slug: "minimax-m3",       name: "MiniMax M3",       provider: "MiniMax",   providerCode: "MM", contextWindow: "1,000,000", inputPrice: "$0.30",  outputPrice: "$1.20",  modelId: "minimax-m3" },
   { slug: "minimax-m3.1-flash", name: "MiniMax M3.1 Flash", provider: "MiniMax", providerCode: "MM", contextWindow: "1,000,000", inputPrice: "$0.09", outputPrice: "$0.50", modelId: "minimax-m3.1-flash" },
   { slug: "mimo-v2.6-pro",    name: "MiMo V2.6 Pro",    provider: "Xiaomi",    providerCode: "XM", contextWindow: "1,048,576", inputPrice: "$0.435", outputPrice: "$0.87",  modelId: "mimo-v2.6-pro" },

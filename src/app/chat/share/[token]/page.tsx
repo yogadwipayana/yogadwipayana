@@ -9,7 +9,7 @@ import {
   listMessagesByConversationId,
 } from "@/lib/server/chat-service";
 import { Footer } from "@/components/layout/Footer";
-import { Logo } from "@/components/ui/Logo";
+import { Logo, LOGO_TEXT } from "@/components/ui/Logo";
 import { Transcript, type PublicMessage } from "./Transcript";
 
 type PageProps = {
@@ -64,7 +64,7 @@ export default async function SharePage({ params }: PageProps) {
             className="flex items-center gap-2 text-[15px] font-medium tracking-[-0.01em] text-white"
           >
             <Logo className="h-6 w-6" />
-            yoga
+            {LOGO_TEXT}
           </Link>
           <span className="rounded-full border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 text-[11px] text-white/40">
             Shared conversation

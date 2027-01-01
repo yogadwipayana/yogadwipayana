@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { LogOut, Menu, X } from "lucide-react";
 
-import { Logo } from "@/components/ui/Logo";
+import { Logo, LOGO_TEXT } from "@/components/ui/Logo";
 
 type NavItem = {
   href: string;
@@ -76,7 +76,7 @@ export function NavbarClient({ user }: NavbarClientProps) {
           className="flex items-center gap-2 justify-self-start text-[15px] font-medium tracking-[-0.01em] text-white"
         >
           <Logo className="h-7 w-7" />
-          yoga
+          {LOGO_TEXT}
         </Link>
 
         {/* Desktop: centered links */}

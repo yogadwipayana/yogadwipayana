@@ -78,7 +78,7 @@ import { CustomCommandsView } from "./chat/custom-commands";
 import { SystemPromptsView } from "./chat/system-prompts";
 import { UsageView } from "./chat/usage";
 import { Avatar } from "@/components/ui/Avatar";
-import { Logo } from "@/components/ui/Logo";
+import { Logo, LOGO_TEXT } from "@/components/ui/Logo";
 import { useDashboardUser } from "./user-context";
 import { vpsApi, type VpsInstance as ApiVpsInstance } from "@/lib/client/vps-api";
 import { normalizeStatus, toUiInstance } from "@/lib/client/vps-mappers";
@@ -1751,7 +1751,7 @@ function TopBar({
           className="flex h-8 items-center gap-2 rounded-md px-2 text-[13px] font-medium tracking-[-0.01em] text-white/85 transition-colors hover:bg-white/5 hover:text-white"
         >
           <Logo className="h-5 w-5" />
-          yoga
+          {LOGO_TEXT}
         </Link>
 
         <Crumb />
@@ -2556,7 +2556,7 @@ function MobileDrawer({
               className="flex items-center gap-2 px-1 text-[13px] font-medium tracking-[-0.01em]"
             >
               <Logo className="h-5 w-5" />
-              yoga
+              {LOGO_TEXT}
             </Link>
             <button
               type="button"

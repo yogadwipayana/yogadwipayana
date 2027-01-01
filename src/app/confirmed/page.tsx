@@ -3,7 +3,7 @@ import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Logo } from "@/components/ui/Logo";
+import { Logo, LOGO_TEXT } from "@/components/ui/Logo";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
@@ -23,7 +23,7 @@ export default function ConfirmedPage() {
             className="flex items-center gap-2 text-[15px] font-medium tracking-[-0.01em] text-white"
           >
             <Logo className="h-7 w-7" />
-            yoga
+            {LOGO_TEXT}
           </Link>
         </div>
 

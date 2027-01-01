@@ -3,10 +3,10 @@ import { join } from "node:path";
 
 import { ImageResponse } from "next/og";
 
-import { Logo } from "@/components/ui/Logo";
+import { Logo, LOGO_TEXT } from "@/components/ui/Logo";
 
 export const alt =
-  "Yoga — AI Router, Chat, VPS, and Image tools behind one key";
+  `${LOGO_TEXT} — AI Router, Chat, VPS, and Image tools behind one key`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -67,7 +67,7 @@ export default async function OpengraphImage() {
         >
           <Logo width={46} height={46} />
           <div style={{ fontSize: 34, color: "#ffffff", fontWeight: 600 }}>
-            Yoga
+            {LOGO_TEXT}
           </div>
         </div>
 

@@ -1,5 +1,7 @@
 import { cn } from "@/lib/utils";
 
+export const LOGO_TEXT = "ythedev";
+
 /**
  * A geometric Y in the site's emerald palette, sized via `className`.
  * Two solid planes and softened terminals stay crisp at navigation sizes.
@@ -18,7 +20,7 @@ export function Logo({ className, width, height }: LogoProps) {
       height={height}
       fill="none"
       role="img"
-      aria-label="Yoga logo"
+      aria-label={`${LOGO_TEXT} logo`}
       focusable="false"
       className={cn(
         "shrink-0",

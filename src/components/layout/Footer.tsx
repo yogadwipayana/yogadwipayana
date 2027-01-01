@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { Logo } from "@/components/ui/Logo";
+import { Logo, LOGO_TEXT } from "@/components/ui/Logo";
 
 const LINKS = [
   { label: "Tools", href: "/tools" },
@@ -17,7 +17,7 @@ export function Footer() {
             className="inline-flex items-center gap-2 transition-opacity hover:opacity-80"
           >
             <Logo className="h-6 w-6" />
-            <span className="font-medium text-white">Yoga</span>
+            <span className="font-medium text-white">{LOGO_TEXT}</span>
           </Link>
           <span className="text-white/35" suppressHydrationWarning>
             © {new Date().getFullYear()} yogathedev. Built by Yoga Dwipayana.
